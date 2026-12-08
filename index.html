@@ -1,0 +1,156 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BattleShop AI — Шопинг-дуэль</title>
+  <script>
+    if (window.location.protocol !== "file:") {
+      var tg = document.createElement("script");
+      tg.src = "https://telegram.org";
+      document.head.appendChild(tg);
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ЭКРАН 1: ЗАСТАВКА -->
+    <section id="screen-splash" class="screen active">
+      <div class="hex-card splash-box">
+        <div class="tag-pill">⚔️ ШОПИНГ-ДУЭЛЬ</div>
+        <div class="img-frame gold-glow">
+          <img src="splash.jpeg" alt="BattleShop AI" class="cover-img">
+        </div>
+        <h1 class="neon-title">BATTLESHOP AI</h1>
+        <p class="splash-desc">Deal Hunter ищет жирные скидки, Deal Critic вскрывает фейки и бережёт твой бюджет</p>
+        <button type="button" class="btn-hex btn-gold" onclick="App.go('screen-arena')">⚔️ ВОЙТИ В АРЕНУ</button>
+        <button type="button" class="btn-hex btn-dark" onclick="App.openNativeStub()">📲 Скачать мобильное приложение</button>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 2: АРЕНА -->
+    <section id="screen-arena" class="screen">
+      <div class="top-nav hex-card">
+        <button type="button" class="nav-pill" onclick="App.openCityCardsModal()">
+          📍 <span id="lbl-city">Ростов-на-Дону</span> · 💳 Карт: <span id="lbl-cards-count">0</span> ▾
+        </button>
+        <div class="nav-actions">
+          <button type="button" class="nav-icon-btn" onclick="App.go('screen-rating')" title="Рейтинг">🏆</button>
+          <button type="button" class="nav-icon-btn" onclick="App.go('screen-cart')" title="Корзина">
+            🛒 <span id="lbl-cart-badge" class="badge-cnt">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="resume-bar" class="hex-card resume-banner hidden" onclick="App.resumeCheckout()">
+        <span>⏳ Незавершённый выкуп (<span id="lbl-resume-step">Шаг 1</span>)</span>
+        <strong>Продолжить →</strong>
+      </div>
+
+      <div class="hex-card battle-stage">
+        <div class="fighters-row">
+          <div class="fighter-col hunter-side">
+            <div class="avatar-frame cyan-glow">
+              <img id="img-hunter" src="hunter_default.jpeg" alt="Deal Hunter" class="avatar-img">
+            </div>
+            <span class="fighter-name cyan-txt">Deal Hunter</span>
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="fighter-col critic-side">
+            <div class="avatar-frame ruby-glow">
+              <img id="img-critic" src="critic_default.jpeg" alt="Deal Critic" class="avatar-img">
+            </div>
+            <span class="fighter-name ruby-txt">Deal Critic</span>
+          </div>
+        </div>
+        <div id="dialogue-box" class="dialogue-feed"></div>
+      </div>
+      <!-- Встроенный сканер поверх loading_battle.jpeg -->
+      <div id="scanner-box" class="hex-card scanner-wrap hidden">
+        <div class="scanner-img-box">
+          <img src="loading_battle.jpeg" alt="Сканер" class="scanner-bg">
+          <div class="laser-beam"></div>
+          <div class="scanner-overlay">
+            <span class="scan-text">⚡ ИИ-агенты сканируют цены и отзывы...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Витрина 2 товаров -->
+      <div class="showcase-section">
+        <div id="products-grid" class="products-grid"></div>
+        <button type="button" id="btn-burn-all" class="btn-hex btn-ruby hidden" onclick="App.burnAllProducts()">💥 ВСЕ ТОВАРЫ В ТОПКУ</button>
+      </div>
+
+      <!-- Нижняя панель ввода, фото и Поделиться -->
+      <div class="hex-card bottom-dock">
+        <button type="button" class="btn-input-trigger" onclick="App.openTextModal()">
+          💬 Написать запрос или вмешаться в спор...
+        </button>
+        <div class="dock-tools">
+          <label class="tool-btn">🖼️ Галерея<input type="file" accept="image/*" class="hidden-file" onchange="App.handleImageUpload(this)"></label>
+          <label class="tool-btn">📷 Камера<input type="file" accept="image/*" capture="environment" class="hidden-file" onchange="App.handleImageUpload(this)"></label>
+          <button type="button" class="tool-btn" onclick="App.openShareModal()">📤 Поделиться</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 3: УМНАЯ КОРЗИНА -->
+    <section id="screen-cart" class="screen">
+      <div class="top-nav hex-card">
+        <button type="button" class="nav-pill" onclick="App.go('screen-arena')">← Назад в Арену</button>
+        <strong class="gold-txt">УМНАЯ КОРЗИНА</strong>
+      </div>
+      <div id="cart-suppliers-list"></div>
+      <div class="hex-card summary-card">
+        <div class="summary-row"><span>Выбрано товаров:</span><strong id="lbl-cart-items-cnt">0 шт.</strong></div>
+        <div class="summary-row"><span>Доставка:</span><strong id="lbl-cart-delivery">0 ₽</strong></div>
+        <div class="summary-row total-row"><span>Итого к оплате:</span><strong id="lbl-cart-total" class="gold-txt">0 ₽</strong></div>
+        <button type="button" class="btn-hex btn-gold" onclick="App.startStepCheckout()">✅ ОФОРМИТЬ ВЫБРАННЫХ ПОСТАВЩИКОВ</button>
+      </div>
+      <div id="step-checkout-panel" class="hex-card checkout-panel hidden">
+        <div class="checkout-head">
+          <strong class="cyan-txt">⚡ ПОШАГОВЫЙ ВЫКУП</strong>
+          <button type="button" class="mini-close" onclick="App.closeStepCheckout()">✕</button>
+        </div>
+        <div id="checkout-steps-list"></div>
+      </div>
+    </section>
+
+    <!-- ЭКРАН 4: РЕЙТИНГ МАГАЗИНОВ -->
+    <section id="screen-rating" class="screen">
+      <div class="top-nav hex-card">
+        <button type="button" class="nav-pill" onclick="App.go('screen-arena')">← В Арену</button>
+        <strong class="gold-txt">РЕЙТИНГ МАГАЗИНОВ</strong>
+      </div>
+      <div class="hex-card rating-stage">
+        <div class="rating-legend">
+          <span class="cyan-txt">◀ ТОП-5 Охотника (+)</span>
+          <span class="ruby-txt">ТОП-5 Критика (-) ▶</span>
+        </div>
+        <div class="rating-arena-bg">
+          <img src="rating_bg.jpeg" alt="Рейтинг" class="rating-bg-img">
+          <div id="pyramid-bars" class="pyramid-bars"></div>
+        </div>
+        <div id="rating-details-list"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- УНИВЕРСАЛЬНАЯ МОДАЛКА -->
+  <div id="universal-modal" class="modal-backdrop hidden">
+    <div class="hex-card modal-window">
+      <div class="modal-top">
+        <strong id="modal-title" class="gold-txt">Заголовок</strong>
+        <button type="button" class="mini-close" onclick="App.closeModal()">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
