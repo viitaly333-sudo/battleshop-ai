@@ -37,14 +37,23 @@
           📍 <span id="lbl-city">Ростов-на-Дону</span> · 💳 Карт: <span id="lbl-cards-count">0</span> ▾
         </button>
         <div class="nav-actions">
-          <button type="button" class="nav-icon-btn" onclick="App.go('screen-rating')" title="Рейтинг">🏆</button>
+          
+       <button type="button" class="tool-btn" onclick="App.openVoiceModal()">🎤 Голос</button>
+<button type="button" class="nav-icon-btn" onclick="App.go('screen-rating')" title="Рейтинг">🏆</button>
           <button type="button" class="nav-icon-btn" onclick="App.go('screen-cart')" title="Корзина">
             🛒 <span id="lbl-cart-badge" class="badge-cnt">0</span>
           </button>
         </div>
       </div>
 
-      <div id="resume-bar" class="hex-card resume-banner hidden" onclick="App.resumeCheckout()">
+      
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button type="button" class="btn-dark" style="flex:1;padding:9px 8px;border-radius:10px;font-size:12px;font-weight:800;" onclick="App.openMemoryModal()">📋 Память и заказы</button>
+        <button type="button" class="btn-dark" style="flex:1;padding:9px 8px;border-radius:10px;font-size:12px;font-weight:800;" onclick="App.openFeedbackModal()">💌 Связь с нами</button>
+      
+     
+</div>
+<div id="resume-bar" class="hex-card resume-banner hidden" onclick="App.resumeCheckout()">
         <span>⏳ Незавершённый выкуп (<span id="lbl-resume-step">Шаг 1</span>)</span>
         <strong>Продолжить →</strong>
       </div>

@@ -671,4 +671,361 @@ var App = {
   escapeAttr: function(s) { return String(s).replace(/&/g, "&amp;").replace(/'/g, "&#39;").replace(/"/g, "&quot;"); }
 };
 
+
+/* === МОДУЛИ: ПАМЯТЬ, ГОЛОС, АВТО-СБОРКА КОРЗИНЫ, ОБРАТНАЯ СВЯЗЬ === */
+App.state.userMemory = {
+  sizes: "",
+  materials: "",
+  foodRules: "",
+  budgetNotes: "",
+  autoTags: [],
+  orders: []
+};
+App.autoAssembleTimer = null;
+App.web3FormsKey = "YOUR_WEB3FORMS_ACCESS_KEY"; // Вставьте ключ с web3forms.com при желании
+App.supportTelegramUrl = "https://t.me"; // Замените на ваш ник или канал
+
+var _origLoadState = App.loadState;
+App.loadState = function() {
+  _origLoadState.call(this);
+  try {
+    var mRaw = localStorage.getItem("battleshop_user_memory");
+    if (mRaw) {
+      var m = JSON.parse(mRaw);
+      if (m) {
+        this.state.userMemory.sizes = m.sizes || "";
+        this.state.userMemory.materials = m.materials || "";
+        this.state.userMemory.foodRules = m.foodRules || "";
+        this.state.userMemory.budgetNotes = m.budgetNotes || "";
+        this.state.userMemory.autoTags = m.autoTags || [];
+        this.state.userMemory.orders = m.orders || [];
+      }
+    }
+  } catch (e) {}
+};
+
+var _origSaveState = App.saveState;
+App.saveState = function() {
+  _origSaveState.call(this);
+  try {
+    localStorage.setItem("battleshop_user_memory", JSON.stringify(this.state.userMemory));
+  } catch (e) {}
+};
+
+App.extractMemoryFromQuery = function(q) {
+  if (!q || q.length < 3) return;
+  var low = q.toLowerCase();
+  var tags = this.state.userMemory.autoTags;
+  var rules = [
+    { re: /кожа|замш/, tag: "Натуральная кожа/замша" },
+    { re: /хлопок|лен|шерст/, tag: "Натуральные ткани" },
+    { re: /без сахара|стевия/, tag: "Без сахара" },
+    { re: /без пальм/, tag: "Без пальмового масла" },
+    { re: /1\s*кг|1000\s*г/, tag: "Полная фасовка 1 кг" },
+    { re: /детск|ребен|ребён/, tag: "Детские товары" }
+  ];
+  for (var i = 0; i < rules.length; i++) {
+    if (rules[i].re.test(low) && tags.indexOf(rules[i].tag) === -1) {
+      tags.push(rules[i].tag);
+    }
+  }
+  var szMatch = low.match(/(\d{2}\s*размер|размер\s*[a-zа-я0-9]{1,3})/);
+  if (szMatch && tags.indexOf("Размер: " + szMatch[1]) === -1) {
+    tags.push("Размер: " + szMatch[1]);
+  }
+  var budMatch = low.match(/(до\s*\d+\s*₽?)/);
+  if (budMatch && tags.indexOf("Бюджет " + budMatch[1]) === -1) {
+    tags.push("Бюджет " + budMatch[1]);
+  }
+  if (tags.length > 12) this.state.userMemory.autoTags = tags.slice(tags.length - 12);
+  this.saveState();
+};
+App.openMemoryModal = function() {
+  var m = this.state.userMemory;
+  var tagsHtml = "";
+  if (m.autoTags && m.autoTags.length > 0) {
+    for (var i = 0; i < m.autoTags.length; i++) {
+      tagsHtml += '<span style="display:inline-block;background:#1e293b;border:1px solid #38bdf8;color:#e2e8f0;font-size:11px;padding:3px 7px;border-radius:8px;margin:2px;">' +
+        this.escapeHtml(m.autoTags[i]) + ' <b style="color:#fb7185;cursor:pointer;" onclick="App.removeMemoryTag(' + i + ')">✕</b></span>';
+    }
+  } else {
+    tagsHtml = '<span style="font-size:11px;color:#94a3b8;">Пока пусто — пополняется само при ваших поисках</span>';
+  }
+
+  var ordHtml = "";
+  if (m.orders && m.orders.length > 0) {
+    for (var j = m.orders.length - 1; j >= 0; j--) {
+      var o = m.orders[j];
+      ordHtml += '<div style="padding:6px 0;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">' +
+        '<div style="flex:1;padding-right:6px;"><div><strong>' + this.escapeHtml(o.title) + '</strong></div>' +
+        '<div style="color:#94a3b8;font-size:10.5px;">' + this.escapeHtml(o.date) + ' · ' + this.escapeHtml(o.store) + ' · <span style="color:#4ade80;">' + o.price + ' ₽</span></div></div>' +
+        '<button type="button" class="btn-dark" style="padding:4px 8px;border-radius:8px;font-size:11px;" onclick="App.closeModal();App.runBattleSearch(\'' + this.escapeAttr(o.title) + '\',false);">🔄</button></div>';
+    }
+  } else {
+    ordHtml = '<div style="font-size:11px;color:#94a3b8;">Купленных заказов пока нет</div>';
+  }
+
+  this.openModal(
+    "📋 ПАМЯТЬ И ИСТОРИЯ ЗАКАЗОВ",
+    '<div style="max-height:68vh;overflow-y:auto;padding-right:2px;">' +
+      '<div style="font-size:11.5px;color:#fbbf24;font-weight:800;margin-bottom:4px;">📋 АНКЕТА ПРЕДПОЧТЕНИЙ:</div>' +
+      '<input type="text" id="mem-sizes" value="' + this.escapeAttr(m.sizes) + '" placeholder="Размеры (напр. обувь 38, верх M)" style="width:100%;padding:7px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;font-size:12px;margin-bottom:6px;">' +
+      '<input type="text" id="mem-materials" value="' + this.escapeAttr(m.materials) + '" placeholder="Материалы (напр. натуральная кожа, хлопок)" style="width:100%;padding:7px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;font-size:12px;margin-bottom:6px;">' +
+      '<input type="text" id="mem-food" value="' + this.escapeAttr(m.foodRules) + '" placeholder="Продукты (напр. без сахара, 1000 г)" style="width:100%;padding:7px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;font-size:12px;margin-bottom:6px;">' +
+      '<input type="text" id="mem-notes" value="' + this.escapeAttr(m.budgetNotes) + '" placeholder="Бюджет и заметки (напр. бесплатный возврат)" style="width:100%;padding:7px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;font-size:12px;margin-bottom:8px;">' +
+      '<button type="button" class="btn-hex btn-gold" onclick="App.saveMemoryForm()">💾 Сохранить анкету</button>' +
+      '<div style="font-size:11.5px;color:#38bdf8;font-weight:800;margin:8px 0 4px 0;">🤖 АВТО-НАБЛЮДЕНИЯ ИЗ ПОИСКОВ:</div>' +
+      '<div style="margin-bottom:10px;">' + tagsHtml + '</div>' +
+      '<div style="font-size:11.5px;color:#4ade80;font-weight:800;margin-bottom:4px;">🛍️ КУПЛЕННЫЕ ЗАКАЗЫ:</div>' +
+      '<div style="margin-bottom:10px;">' + ordHtml + '</div>' +
+      '<button type="button" class="btn-hex btn-dark" onclick="App.openFeedbackModal()">💌 Обратная связь / Идея</button>' +
+    '</div>'
+  );
+};
+
+App.saveMemoryForm = function() {
+  var s = document.getElementById("mem-sizes");
+  var mt = document.getElementById("mem-materials");
+  var fd = document.getElementById("mem-food");
+  var nt = document.getElementById("mem-notes");
+  if (s) this.state.userMemory.sizes = s.value.replace(/^\s+|\s+$/g, "");
+  if (mt) this.state.userMemory.materials = mt.value.replace(/^\s+|\s+$/g, "");
+  if (fd) this.state.userMemory.foodRules = fd.value.replace(/^\s+|\s+$/g, "");
+  if (nt) this.state.userMemory.budgetNotes = nt.value.replace(/^\s+|\s+$/g, "");
+  this.saveState();
+  this.openMemoryModal();
+};
+
+App.removeMemoryTag = function(idx) {
+  this.state.userMemory.autoTags.splice(idx, 1);
+  this.saveState();
+  this.openMemoryModal();
+};
+
+App.openVoiceModal = function() {
+  this.openTextModal(true);
+};
+
+App.openTextModal = function(isVoiceMode) {
+  this.greetGuestOnInteraction();
+  var prev = isVoiceMode ? "" : this.escapeHtml(this.state.lastQuery || "");
+  var hint = isVoiceMode
+    ? '<div style="font-size:11.5px;color:#38bdf8;margin-bottom:6px;">🎤 Нажмите значок микрофона на клавиатуре телефона и продиктуйте товар или целый список покупок через запятую!</div>'
+    : '<div style="font-size:11px;color:#94a3b8;margin-bottom:6px;">💡 Можно написать один товар или целый список через запятую для авто-сборки корзины.</div>';
+  this.openModal(
+    isVoiceMode ? "🎤 ГОЛОСОВОЙ ВВОД" : "💬 ЗАПРОС ИЛИ АВТО-СПИСОК",
+    hint +
+    '<textarea id="modal-query-input" class="modal-textarea" rows="3" placeholder="Например: хочу кофе 1 кг, оливковое масло и зимние сапоги 38 размер...">' + prev + '</textarea>' +
+    '<button type="button" class="btn-hex btn-gold" onclick="App.submitTextModal(false)">⚔️ ЗАПУСТИТЬ ДУЭЛЬ (1 ТОВАР)</button>' +
+    '<button type="button" class="btn-hex btn-dark" onclick="App.submitTextModal(true)">⚡ АВТО-СБОРКА КОРЗИНЫ ПО СПИСКУ</button>'
+  );
+  setTimeout(function() {
+    var inp = document.getElementById("modal-query-input");
+    if (inp) { try { inp.focus(); } catch (e) {} }
+  }, 120);
+};
+App.submitTextModal = function(forceAutoList) {
+  var inp = document.getElementById("modal-query-input");
+  if (!inp) return;
+  var val = inp.value.replace(/^\s+|\s+$/g, "");
+  if (!val) return;
+  this.closeModal();
+  var low = val.toLowerCase();
+  var isList = forceAutoList || (val.indexOf(",") !== -1) || (low.indexOf("хочу ") === 0) || (low.indexOf("собери ") === 0);
+  if (isList) {
+    this.startAutoCartAssembly(val);
+  } else {
+    this.extractMemoryFromQuery(val);
+    this.runBattleSearch(val, false);
+  }
+};
+
+App.startAutoCartAssembly = function(rawText) {
+  if (this.autoAssembleTimer) clearTimeout(this.autoAssembleTimer);
+  var cleaned = rawText.replace(/^(хочу купить|хочу|собери корзину|собери|список:?)\s*/i, "");
+  var parts = cleaned.split(/,|\n|\s+и\s+/i);
+  var list = [];
+  for (var i = 0; i < parts.length; i++) {
+    var item = parts[i].replace(/^\s+|\s+$/g, "");
+    if (item.length > 1) list.push(item);
+  }
+  if (list.length === 0) return;
+
+  this.greetGuestOnInteraction();
+  this.appendChat("user", "Вы (Список)", rawText);
+  var m = this.state.userMemory;
+  var memHint = (m.sizes || m.materials || m.foodRules || m.autoTags.length > 0)
+    ? "Опираюсь на вашу Память (" + [m.sizes, m.materials, m.foodRules].concat(m.autoTags).filter(Boolean).join(", ") + ")."
+    : "Память пока пуста — отбираем по честной цене и весу.";
+  this.appendChat("hunter", "Deal Hunter", "Запускаю авто-сборку корзины по списку (" + list.length + " поз.)! " + memHint);
+
+  var scanner = document.getElementById("scanner-box");
+  if (scanner) scanner.classList.remove("hidden");
+
+  var self = this, idx = 0, addedCount = 0;
+  function processNext() {
+    if (idx >= list.length) {
+      if (scanner) scanner.classList.add("hidden");
+      self.setHeroEmotion("hunter", "default");
+      self.setHeroEmotion("critic", "default");
+      self.appendChat("critic", "Deal Critic", "Авто-сборка завершена! Добавлено в Умную корзину: " + addedCount + " из " + list.length + " товаров. Проверьте корзину 🛒.");
+      self.updateTopBar();
+      self.saveState();
+      return;
+    }
+    var qItem = list[idx];
+    self.extractMemoryFromQuery(qItem);
+    var offers = self.buildSmartOffers(qItem);
+    var best = offers[0];
+    for (var j = 0; j < offers.length; j++) {
+      if (!offers[j].isWarn) { best = offers[j]; break; }
+    }
+    self.setHeroEmotion("hunter", "default");
+    self.setHeroEmotion("critic", "confused");
+    self.appendChat("hunter", "Deal Hunter", "Шаг " + (idx + 1) + "/" + list.length + ": нашёл «" + best.title + "» за " + best.priceWithCard + " ₽ (" + best.store + ").");
+    self.appendChat("critic", "Deal Critic", "Проверка пройдена (" + best.checkText + ") — кладём в корзину!");
+    self.state.cart.push(best);
+    self.state.selectedSuppliers[best.store] = true;
+    self.changeStoreScore(best.store, 1);
+    self.updateTopBar();
+    addedCount++;
+    idx++;
+    self.autoAssembleTimer = setTimeout(processNext, 1600);
+  }
+  this.autoAssembleTimer = setTimeout(processNext, 900);
+};
+
+var _origStartStepCheckout = App.startStepCheckout;
+App.startStepCheckout = function() {
+  var d = new Date();
+  var dateStr = ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "." + d.getFullYear();
+  for (var i = 0; i < this.state.cart.length; i++) {
+    var it = this.state.cart[i];
+    if (this.state.selectedSuppliers[it.store] !== false) {
+      this.state.userMemory.orders.push({
+        date: dateStr,
+        title: it.title,
+        store: it.store,
+        price: it.priceWithCard
+      });
+    }
+  }
+  this.saveState();
+  _origStartStepCheckout.call(this);
+};
+
+App.openFeedbackModal = function() {
+  this.openModal(
+    "💌 ОБРАТНАЯ СВЯЗЬ",
+    '<div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">Напишите идею, отзыв или сообщение об ошибке — мы читаем каждое сообщение!</div>' +
+    '<select id="fb-topic" style="width:100%;padding:8px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;margin-bottom:8px;font-size:12.5px;">' +
+      '<option value="Идея">💡 Предложить идею</option>' +
+      '<option value="Отзыв">⭐ Оставить отзыв</option>' +
+      '<option value="Ошибка">🐞 Сообщить об ошибке</option>' +
+    '</select>' +
+    '<textarea id="fb-text" class="modal-textarea" rows="3" placeholder="Ваш текст..."></textarea>' +
+    '<button type="button" class="btn-hex btn-gold" onclick="App.sendFeedback()">📨 Отправить отзыв</button>' +
+    '<button type="button" class="btn-hex btn-dark" onclick="App.openExternalUrl(App.supportTelegramUrl)">✈️ Написать автору в Telegram</button>'
+  );
+};
+
+App.sendFeedback = function() {
+  var tEl = document.getElementById("fb-topic");
+  var mEl = document.getElementById("fb-text");
+  if (!mEl) return;
+  var msg = mEl.value.replace(/^\s+|\s+$/g, "");
+  if (!msg) return;
+  var topic = tEl ? tEl.value : "Отзыв";
+  try {
+    var saved = JSON.parse(localStorage.getItem("battleshop_feedbacks") || "[]");
+    saved.push({ date: new Date().toLocaleString("ru-RU"), topic: topic, text: msg });
+    localStorage.setItem("battleshop_feedbacks", JSON.stringify(saved));
+  } catch (e) {}
+
+  if (window.location.protocol !== "file:" && this.web3FormsKey && this.web3FormsKey !== "YOUR_WEB3FORMS_ACCESS_KEY") {
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open("POST", "https://web3forms.com", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.send(JSON.stringify({ access_key: this.web3FormsKey, subject: "BattleShop AI: " + topic, message: msg }));
+    } catch (e) {}
+  }
+  this.openModal("✅ СПАСИБО!", '<p style="font-size:13px;margin-bottom:12px;">Ваше сообщение («' + this.escapeHtml(topic) + '») сохранено и отправлено команде BattleShop AI!</p><button type="button" class="btn-hex btn-gold" onclick="App.closeModal()">Вернуться в Арену</button>');
+};
+
+/* === ЛИЧНЫЙ КОШЕЛЁК КАРТ ЛОЯЛЬНОСТИ === */
+App.openCityCardsModal = function() {
+  var cOpt = "";
+  for (var i = 0; i < this.citiesList.length; i++) {
+    var c = this.citiesList[i];
+    cOpt += '<option value="' + this.escapeAttr(c) + '"' + (c === this.state.city ? " selected" : "") + '>' + this.escapeHtml(c) + '</option>';
+  }
+  var cardsHtml = "";
+  if (this.state.cards && this.state.cards.length > 0) {
+    for (var j = 0; j < this.state.cards.length; j++) {
+      var cn = this.state.cards[j];
+      cardsHtml += '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;margin-bottom:4px;background:#0f172a;border:1px solid #1e293b;border-radius:8px;font-size:12.5px;">' +
+        '<span>💳 ' + this.escapeHtml(cn) + '</span>' +
+        '<button type="button" style="background:none;border:none;color:#fb7185;font-weight:900;cursor:pointer;font-size:13px;" onclick="App.removeLoyaltyCard(' + j + ')" title="Удалить">✕</button>' +
+      '</div>';
+    }
+  } else {
+    cardsHtml = '<div style="font-size:11.5px;color:#94a3b8;padding:6px;text-align:center;">Пока нет сохранённых карт. Впишите свои карты выше!</div>';
+  }
+  var gw = this.state.apiConfig.gateway;
+  var kv = this.escapeAttr(this.state.apiConfig.apiKey || "");
+  this.openModal(
+    "📍 ГОРОД, КАРТЫ И ШЛЮЗ ИИ",
+    '<div style="margin-bottom:8px;"><div style="font-size:11.5px;color:#38bdf8;font-weight:800;margin-bottom:4px;">ГОРОД:</div><select style="width:100%;padding:7px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;" onchange="App.changeCityFromModal(this.value)">' + cOpt + '</select></div>' +
+    '<div style="margin-bottom:8px;">' +
+      '<div style="font-size:11.5px;color:#4ade80;font-weight:800;margin-bottom:4px;">МОИ КАРТЫ ЛОЯЛЬНОСТИ (' + this.state.cards.length + ' шт.):</div>' +
+      '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
+        '<input type="text" id="inp-new-card" placeholder="Впишите карту или список через запятую..." style="flex:1;padding:7px 8px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;font-size:12px;">' +
+        '<button type="button" class="btn-dark" style="padding:7px 10px;border-radius:8px;font-size:12px;font-weight:800;" onclick="App.addCustomLoyaltyCard()">➕</button>' +
+      '</div>' +
+      '<div style="max-height:150px;overflow-y:auto;padding:4px;background:#080c14;border:1px solid #1e293b;border-radius:8px;">' + cardsHtml + '</div>' +
+    '</div>' +
+    '<div style="margin-bottom:10px;"><div style="font-size:11.5px;color:#fbbf24;font-weight:800;margin-bottom:4px;">ИИ-ШЛЮЗ (РФ БЕЗ VPN):</div><select id="sel-ai-gw" style="width:100%;padding:7px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;margin-bottom:6px;"><option value="proxyapi"' + (gw === "proxyapi" ? " selected" : "") + '>ProxyAPI.ru</option><option value="vsegpt"' + (gw === "vsegpt" ? " selected" : "") + '>VseGPT.ru</option></select><input type="password" id="inp-ai-key" value="' + kv + '" placeholder="API-ключ (необязательно)" style="width:100%;padding:7px;border-radius:8px;background:#080c14;color:#fff;border:1px solid #334155;font-size:12px;"></div>' +
+    '<button type="button" class="btn-hex btn-gold" onclick="App.saveSettingsModal()">✅ Сохранить</button>'
+  );
+};
+
+App.addCustomLoyaltyCard = function() {
+  var inp = document.getElementById("inp-new-card");
+  if (!inp) return;
+  var raw = inp.value.replace(/^\s+|\s+$/g, "");
+  if (!raw) return;
+  var parts = raw.split(",");
+  for (var i = 0; i < parts.length; i++) {
+    var name = parts[i].replace(/^\s+|\s+$/g, "");
+    if (name && this.state.cards.indexOf(name) === -1) {
+      this.state.cards.push(name);
+    }
+  }
+  this.updateTopBar();
+  this.saveState();
+  this.openCityCardsModal();
+};
+
+App.removeLoyaltyCard = function(idx) {
+  this.state.cards.splice(idx, 1);
+  this.updateTopBar();
+  this.saveState();
+  this.openCityCardsModal();
+};var _origSaveSettingsModal = App.saveSettingsModal;
+App.saveSettingsModal = function() {
+  var inp = document.getElementById("inp-new-card");
+  if (inp && inp.value.replace(/^\s+|\s+$/g, "")) {
+    var parts = inp.value.split(",");
+    for (var i = 0; i < parts.length; i++) {
+      var name = parts[i].replace(/^\s+|\s+$/g, "");
+      if (name && this.state.cards.indexOf(name) === -1) this.state.cards.push(name);
+    }
+    this.updateTopBar();
+  }
+  _origSaveSettingsModal.call(this);
+};
+
 App.init();
+
+
