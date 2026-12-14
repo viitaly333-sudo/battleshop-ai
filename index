@@ -1,0 +1,102 @@
+﻿<!-- ЭКРАН 2: АРЕНА (Единая лента-чат) -->
+<section id="screen-arena" class="screen">
+  
+  <!-- 1. Верхняя закреплённая шапка и дуэлянты -->
+  <header class="arena-top-bar">
+    <div class="arena-nav-row">
+      <button type="button" id="btn-city" class="hex-chip">📍 Ростов-на-Дону</button>
+      <div class="arena-nav-actions">
+        <button type="button" id="btn-wallet" class="hex-btn-icon" title="Кошелёк карт">💳</button>
+        <button type="button" id="btn-voice-toggle" class="hex-btn-icon" title="Озвучка">🔊</button>
+        <button type="button" id="btn-to-rating" class="hex-btn-icon" title="Рейтинг">🏆</button>
+        <button type="button" id="btn-to-cart" class="hex-btn-icon" title="Корзина">
+          🛒 <span id="cart-badge" class="badge">0</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="arena-sub-row">
+      <button type="button" id="btn-memory" class="hex-btn-sm">📜 Память и заказы</button>
+      <button type="button" id="btn-settings-open" class="hex-btn-sm">⚙️ VseGPT</button>
+      <button type="button" id="btn-feedback" class="hex-btn-sm">✉️ Связь с нами</button>
+    </div>
+
+    <div class="duelists-strip">
+      <div class="duelist-card hunter-side">
+        <img id="img-hunter" src="hunter_default.jpeg" alt="Deal Hunter">
+        <div class="duelist-meta">
+          <span class="duelist-name cyan-text">DEAL HUNTER</span>
+          <span id="status-hunter" class="duelist-status">Ищет выгоду</span>
+        </div>
+      </div>
+      <div class="vs-divider">VS</div>
+      <div class="duelist-card critic-side">
+        <div class="duelist-meta right">
+          <span class="duelist-name ruby-text">DEAL CRITIC</span>
+          <span id="status-critic" class="duelist-status">Вскрывает подвохи</span>
+        </div>
+        <img id="img-critic" src="critic_default.jpeg" alt="Deal Critic">
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. Прокручиваемая лента истории (сообщения, спор, пары товаров, сканер) -->
+  <main id="chat-feed" class="chat-feed">
+    <div class="msg-system">
+      Введи название товара, вставь ссылку или загрузи фото — Hunter и Critic устроят разбор.
+    </div>
+  </main>
+
+  <!-- 3. Нижняя закреплённая панель ввода -->
+  <footer class="arena-input-bar">
+    <input type="file" id="input-camera" accept="image/*" capture="environment" style="display:none;">
+    <input type="file" id="input-gallery" accept="image/*" style="display:none;">
+
+    <div class="input-tools-row">
+      <button type="button" id="btn-camera" class="tool-btn" title="Камера">📷</button>
+      <button type="button" id="btn-gallery" class="tool-btn" title="Галерея">🖼️</button>
+      <button type="button" id="btn-mic" class="tool-btn" title="Голосовой ввод">🎤</button>
+      <button type="button" id="btn-share" class="tool-btn" title="Поделиться">📤</button>
+    </div>
+
+    <div class="input-main-row">
+      <input type="text" id="chat-input" class="hex-input" placeholder="Что ищем или проверяем?">
+      <button type="button" id="btn-send" class="hex-send-btn">➤</button>
+    </div>
+  </footer>
+
+</section>
+
+<!-- МОДАЛЬНОЕ ОКНО НАСТРОЕК VseGPT -->
+<div id="modal-vsegpt" class="hex-modal" style="display:none;">
+  <div class="hex-modal-box">
+    <h3 class="gold-text">Шлюз VseGPT.ru</h3>
+    
+    <label class="hex-label">API-ключ (sk-or-vv-...):</label>
+    <input type="password" id="cfg-vsegpt-key" class="hex-input" placeholder="Вставьте ключ VseGPT">
+
+    <label class="hex-label">Модель для текста (быстрый баттл):</label>
+    <select id="cfg-model-text" class="hex-select">
+      <option value="openai/gpt-4o-mini">GPT-4o Mini (быстро и дёшево)</option>
+      <option value="deepseek/deepseek-chat">DeepSeek Chat (острый юмор)</option>
+      <option value="anthropic/claude-3-5-sonnet">Claude 3.5 Sonnet</option>
+    </select>
+
+    <label class="hex-label">Модель для поиска цен (Online):</label>
+    <select id="cfg-model-online" class="hex-select">
+      <option value="perplexity/sonar-pro">Perplexity Sonar Pro (поиск в сети)</option>
+      <option value="openai/gpt-4o:online">GPT-4o Online</option>
+    </select>
+
+    <label class="hex-label">Модель для фото и скриншотов (Vision):</label>
+    <select id="cfg-model-vision" class="hex-select">
+      <option value="openai/gpt-4o">GPT-4o (распознавание фото/чеков)</option>
+      <option value="google/gemini-2.5-flash">Google Gemini 2.5 Flash</option>
+    </select>
+
+    <div class="modal-actions">
+      <button type="button" id="btn-save-vsegpt" class="hex-btn-gold">Сохранить</button>
+      <button type="button" id="btn-close-vsegpt" class="hex-btn-sm">Закрыть</button>
+    </div>
+  </div>
+</div>
