@@ -689,3 +689,71 @@ html, body {
 .act-btn.gold { border-color: #f7c572; color: #f7c572; }
 .act-btn.primary { background: #f7c572; color: #090f1d; border-color: #f7c572; }
 
+a.act-btn {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-box {
+  position: relative;
+  z-index: 2;
+  margin: auto 12px;
+  padding: 14px;
+  border-radius: 22px;
+  background: rgba(12, 19, 36, 0.96);
+  border: 1px solid rgba(247, 197, 114, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 84%;
+}
+
+.modal-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modal-head-row h3 {
+  font-size: 14.5px;
+  color: #f7c572;
+}
+
+.modal-box input, .add-card-box input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.add-card-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(247, 197, 114, 0.3);
+}
+
+.archive-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 320px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}

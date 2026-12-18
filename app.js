@@ -37,6 +37,11 @@ var SCREEN_HELPS = {
   archive: "Автоматический журнал всех твоих запросов. Нажми «Открыть», чтобы вернуться к любому прошлому поиску.",
   rating: "Честный рейтинг магазинов, которые не прячут цены и соблюдают правила возврата."
 };
+var YANDEX_CLID = "15681720";
+var URL_TRAVEL = "https://" + "travel.yandex.ru" + "/--/yARAfnUiBrVLws";
+var URL_KINO = "https://" + "www.kinopoisk.ru" + "/special/new/?type=cpa_kp_45_perf&utm_source=DI&utm_medium=paid_performance&utm_content=goal-KP&utm_campaign=MSCAMP-1257&promocode=BATTLEREST&clid=15682119";
+var URL_AFISHA = "https://" + "4540942.redirect.appmetrica" + "about:sanitized" + "?appmetrica_tracking_id=1038840359259544761&referrer=reattribution%3D1";
+
 var MODE_BANNERS = {
   "ПОКУПКИ": "shop_bg.jpeg", "ТАКСИ И КУРЬЕР": "taxi_bg.jpeg", "АПТЕКА / 103": "med_bg.jpeg",
   "КИНО И ИГРЫ": "kino_bg.jpeg", "В ГОРОДЕ": "city_bg.jpeg", "ПУТЕШЕСТВИЯ": "travel_bg.jpeg",
@@ -51,29 +56,29 @@ var USER_CARDS = [
   { id: "c7", type: "bonus", name: "Лукойл Заправься", cats: "Баллы на АЗС", barcode: "7005918273645", active: true }
 ];
 var ACTIVE_PERKS = [
-  { title: "Ozon: скидки и баллы", desc: "Дополнительная выгода по Ozon Карте на популярные категории", url: "https://ozon.ru" },
-  { title: "Аптека.ру Витамин-бонус", desc: "Бесплатная доставка заказов в ближайшую аптеку города", url: "https://apteka.ru" },
-  { title: "Яндекс Плюс: кэшбэк баллами", desc: "Баллы на Маркете, в Такси и Кинопоиске", url: "https://yandex.ru" }
+  { title: "Яндекс Плюс + Кинопоиск (45 дней)", desc: "Промокод: BATTLEREST — фильмы, музыка и кэшбэк Плюса", code: "BATTLEREST", url: URL_KINO },
+  { title: "Яндекс Афиша: скидка на билеты", desc: "Промокод: VFLG4733 — кино, театр, концерты", code: "VFLG4733", url: URL_AFISHA },
+  { title: "Яндекс Путешествия: отели и билеты", desc: "Бронирование отелей, авиа и ж/д с кэшбэком Плюса", code: "", url: URL_TRAVEL },
+  { title: "Аптека.ру: бесплатная доставка", desc: "Заказ лекарств и витаминов в ближайшую аптеку", code: "", url: "https://" + "apteka.ru/" }
 ];
 var TOP_SHOPS = [
   { name: "Ozon Офиц.", score: "98%" }, { name: "Яндекс Маркет", score: "96%" },
   { name: "DNS Техно", score: "95%" }, { name: "М.Видео", score: "93%" },
   { name: "Ситилинк", score: "92%" }, { name: "Спортмастер", score: "91%" },
   { name: "Ламода", score: "90%" }, { name: "ВсеИнструменты", score: "89%" },
-  { name: "Аптека.ру", score: "88%" }, { name: "Авиасейлс / Островок", score: "87%" }
+  { name: "Аптека.ру", score: "88%" }, { name: "Яндекс Путешествия", score: "87%" }
 ];
 
 function el(id) { return document.getElementById(id); }
 function bindClick(id, fn) { if (el(id)) { el(id).onclick = fn; } }
 function getTodayStr() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 function toggleDrawer(id) { var d = el(id); if (d) { d.style.display = (d.style.display === "none" || !d.style.display) ? "flex" : "none"; } }
-
+function copyPromoCode(c) { try { navigator.clipboard.writeText(c); alert("Промокод " + c + " скопирован!"); } catch (e) { prompt("Скопируйте промокод:", c); } }
 function toggleHelp(key) {
   var box = el("help-" + key); if (!box) return;
   if (box.style.display === "block") { box.style.display = "none"; return; }
   var txt = (key === "topic") ? ("Ответь на вопросы ниже голосом или текстом — мы сохраним это в папку «" + CURRENT_TOPIC_VIEW + "» и учтём при поиске.") : (SCREEN_HELPS[key] || "");
-  box.innerHTML = "<strong class='gold-txt'>💡 Подсказка дуэта:</strong> " + txt;
-  box.style.display = "block";
+  box.innerHTML = "<strong class='gold-txt'>💡 Подсказка дуэта:</strong> " + txt; box.style.display = "block";
 }
 function saveLocal() {
   try {
@@ -180,7 +185,6 @@ function renderTopicVaultBody() {
     html += '<button type="button" class="q-chip" onclick="fillQuestionToTopic(\'' + qs[q].replace(/'/g, "") + '\')">💬 ' + qs[q] + '</button>';
   }
   html += '</div>';
-
   if (v.notes.length) {
     html += '<div class="dossier-section"><div class="cyan-txt"><b>Твоя память раздела (учитывается в поиске):</b></div>';
     for (var n = 0; n < v.notes.length; n++) {
@@ -231,40 +235,40 @@ function recommendBestCard(categoryText) {
   return best || USER_CARDS[0];
 }
 
+function appendPartnerParams(rawUrl) {
+  var u = String(rawUrl || ""); if (!u) return u;
+  var sep = (u.indexOf("?") === -1) ? "?" : "&";
+  if (u.indexOf("market.yandex.ru") !== -1 && u.indexOf("clid=") === -1) return u + sep + "clid=" + YANDEX_CLID;
+  if (u.indexOf("travel.yandex.ru") !== -1 && u.indexOf("affiliate_clid=") === -1 && u.indexOf("/--/") === -1) return u + sep + "affiliate_clid=" + YANDEX_CLID + "&utm_source=distribution&utm_medium=cpa";
+  return u;
+}
+
 function buildSmartStoreUrl(item) {
   var u = String((item && item.url) || "").replace(/^\s+|\s+$/g, "");
-  if (u && u.indexOf("http") === 0) return u;
+  if (u && u.indexOf("http") === 0) return appendPartnerParams(u);
   var q = encodeURIComponent((item && item.title) || (CURRENT_ORDER && CURRENT_ORDER.rawQ) || "");
   var sh = String((item && item.shop) || "").toLowerCase();
-  if (sh.indexOf("аптек") !== -1) return "https://apteka.ru" + q;
-  if (sh.indexOf("dns") !== -1) return "https://dns-shop.ru" + q;
-  if (sh.indexOf("видео") !== -1) return "https://mvideo.ru" + q;
-  if (sh.indexOf("маркет") !== -1 || sh.indexOf("yandex") !== -1) return "https://yandex.ru" + q;
-  if (sh.indexOf("wildberries") !== -1 || sh.indexOf("wb") !== -1) return "https://wildberries.ru" + q;
-  return "https://ozon.ru" + q;
+  if (CURRENT_MODE === "ПУТЕШЕСТВИЯ" || sh.indexOf("путешеств") !== -1) return URL_TRAVEL;
+  if (CURRENT_MODE === "КИНО И ИГРЫ" || sh.indexOf("кинопоиск") !== -1) return URL_KINO;
+  if (CURRENT_MODE === "В ГОРОДЕ" || sh.indexOf("афиш") !== -1) return URL_AFISHA;
+  if (sh.indexOf("аптек") !== -1) return "https://" + "apteka.ru" + "/search/?q=" + q;
+  if (sh.indexOf("dns") !== -1) return "https://" + "www.dns-shop.ru" + "/search/?q=" + q;
+  if (sh.indexOf("видео") !== -1) return "https://" + "www.mvideo.ru" + "/product-list-page?q=" + q;
+  if (sh.indexOf("маркет") !== -1 || sh.indexOf("yandex") !== -1) return "https://" + "market.yandex.ru" + "/search?text=" + q + "&clid=" + YANDEX_CLID;
+  if (sh.indexOf("wildberries") !== -1 || sh.indexOf("wb") !== -1) return "https://" + "www.wildberries.ru" + "/catalog/0/search.aspx?search=" + q;
+  return "https://" + "www.ozon.ru" + "/search/?text=" + q;
 }
 
 function renderSingleOrder(orderObj) {
   CURRENT_ORDER = orderObj;
-  var mName = orderObj.mode || CURRENT_MODE || "ПОКУПКИ";
-  CURRENT_MODE = mName;
-  el("modal-topic").style.display = "none";
-  el("modal-search").style.display = "flex";
-  el("search-topic-badge").innerHTML = mName;
+  var mName = orderObj.mode || CURRENT_MODE || "ПОКУПКИ"; CURRENT_MODE = mName;
+  el("modal-topic").style.display = "none"; el("modal-search").style.display = "flex"; el("search-topic-badge").innerHTML = mName;
   if (MODE_BANNERS[mName] && el("search-bg-img")) { el("search-bg-img").src = MODE_BANNERS[mName]; }
-
-  var box = el("active-task-box"), items = orderObj.items || [], fallbackArt = MODE_BANNERS[mName] || "shop_bg.jpeg";
-  var stripHtml = '<div class="carousel-strip">';
+  var box = el("active-task-box"), items = orderObj.items || [], fallbackArt = MODE_BANNERS[mName] || "shop_bg.jpeg", stripHtml = '<div class="carousel-strip">';
   for (var i = 0; i < items.length && i < 6; i++) {
-    var it = items[i], closed = it.isClosedStore || isUrlClosedStore(it.url);
-    it.isClosedStore = closed;
-    var pic = closed ? "closed_store.jpeg" : (it.image || fallbackArt);
-    var priceLine = closed ? '<div class="carousel-closed-note">Боится конкуренции: нет файлов</div>' : '<div class="carousel-price">' + (it.price || "См. цену") + '</div>';
-    stripHtml += '<div class="carousel-card" onclick="openZoom(' + i + ')">' +
-      '<img src="' + pic + '" onerror="this.src=\'' + fallbackArt + '\'" class="carousel-pic" alt="Вариант">' +
-      '<div class="carousel-shop">' + (it.shop || "Площадка") + '</div>' +
-      '<div class="carousel-title">' + (it.title || orderObj.rawQ) + '</div>' + priceLine +
-      '<button type="button" class="lux-gold-btn">Открыть</button></div>';
+    var it = items[i], closed = it.isClosedStore || isUrlClosedStore(it.url); it.isClosedStore = closed;
+    var pic = closed ? "closed_store.jpeg" : (it.image || fallbackArt), priceLine = closed ? '<div class="carousel-closed-note">Боится конкуренции: нет файлов</div>' : '<div class="carousel-price">' + (it.price || "См. цену") + '</div>';
+    stripHtml += '<div class="carousel-card" onclick="openZoom(' + i + ')"><img src="' + pic + '" onerror="this.src=\'' + fallbackArt + '\'" class="carousel-pic" alt="Вариант"><div class="carousel-shop">' + (it.shop || "Площадка") + '</div><div class="carousel-title">' + (it.title || orderObj.rawQ) + '</div>' + priceLine + '<button type="button" class="lux-gold-btn">Открыть</button></div>';
   }
   stripHtml += '</div>';
   var best = items[0] || {}, bestCard = recommendBestCard(mName + " " + (best.title || ""));
@@ -281,40 +285,24 @@ function openZoom(iIdx) {
   if (el("zoom-bg-full")) { el("zoom-bg-full").src = MODE_BANNERS[CURRENT_MODE] || "shop_bg.jpeg"; }
   el("zoom-title").innerText = item.title;
   el("zoom-shop-price").innerText = (item.shop || "Площадка") + " • " + (closed ? "Цена скрыта" : (item.price || ""));
-  el("zoom-pay-advice").innerHTML = closed
-    ? "Закрытый магазин: сделай скриншот товара на их сайте и загрузи через «+»."
-    : ("<b>Карта оплаты:</b> " + card.name + " (" + card.cats + ")");
+  el("zoom-pay-advice").innerHTML = closed ? "Закрытый магазин: сделай скриншот товара на их сайте и загрузи через «+»." : ("<b>Карта оплаты:</b> " + card.name + " (" + card.cats + ")");
+  if (el("btn-zoom-buy")) { el("btn-zoom-buy").href = buildSmartStoreUrl(item); }
   setZoomDialogue("default", "Нажми «⚡ Разбор ИИ» внизу — сделаем полный разбор с учётом твоей памяти!", "default", item.verdict || "Готов проверить состав, отзывы и подвохи этого варианта.", false);
   el("modal-zoom").style.display = "flex";
 }
 
-function getContextNotesForMode(modeName) {
-  var v = TOPIC_VAULTS[modeName] || { notes: [] };
-  return v.notes.length ? (" Личная память пользователя: " + v.notes.join("; ")) : "";
-}
+function getContextNotesForMode(modeName) { var v = TOPIC_VAULTS[modeName] || { notes: [] }; return v.notes.length ? (" Личная память пользователя: " + v.notes.join("; ")) : ""; }
 
 function runZoomDebate() {
   var it = ZOOM_ITEMS[ZOOM_INDEX]; if (!it) return;
   var card = recommendBestCard((it.title || "") + " " + (it.shop || ""));
-  if (it.isClosedStore) {
-    setZoomDialogue("win", "Это закрытый магазин (" + it.shop + ") — цены снаружи он прячет!", "smug", "Нажми «🔍 Другие магазины» внизу, чтобы найти этот товар в открытых магазинах!", true);
-    return;
-  }
+  if (it.isClosedStore) { setZoomDialogue("win", "Это закрытый магазин (" + it.shop + ") — цены снаружи он прячет!", "smug", "Нажми «🔍 Другие магазины» внизу, чтобы найти этот товар в открытых магазинах!", true); return; }
   setZoomDialogue("shock", "Разбираю «" + it.title + "» (" + (it.price || "") + ")...", "ok", "Сверяю состав, отзывы и твои заметки из папки «" + CURRENT_MODE + "»...", false);
-  var xhr = new XMLHttpRequest();
-  xhr.open("POST", CLOUD_FN_URL, true);
-  xhr.timeout = 20000;
-  xhr.setRequestHeader("Content-Type", "application/json");
+  var xhr = new XMLHttpRequest(); xhr.open("POST", CLOUD_FN_URL, true); xhr.timeout = 20000; xhr.setRequestHeader("Content-Type", "application/json");
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4) {
       if (xhr.status === 200) {
-        try {
-          var res = JSON.parse(xhr.responseText);
-          if (res.battle && (res.battle.hunter || res.battle.critic)) {
-            setZoomDialogue("win", res.battle.hunter || ("Берём «" + it.title + "»!"), "ok", (res.battle.critic || "") + "\n\n💳 Выгодная карта: " + card.name + ".", true);
-            return;
-          }
-        } catch (e) {}
+        try { var res = JSON.parse(xhr.responseText); if (res.battle && (res.battle.hunter || res.battle.critic)) { setZoomDialogue("win", res.battle.hunter || ("Берём «" + it.title + "»!"), "ok", (res.battle.critic || "") + "\n\n💳 Выгодная карта: " + card.name + ".", true); return; } } catch (e) {}
       }
       setZoomDialogue("win", "Выгодный вариант «" + it.title + "» в " + it.shop + " (" + (it.price || "см. цену") + "). Оплата картой " + card.name + " даст максимальный кэшбэк.", "ok", (it.verdict || "Проверь объём/вес упаковки, срок годности/гарантии и условия возврата.") + getContextNotesForMode(CURRENT_MODE), true);
     }
@@ -325,28 +313,26 @@ function runZoomDebate() {
 function searchItemOtherShops() { var it = ZOOM_ITEMS[ZOOM_INDEX]; if (!it) return; el("modal-zoom").style.display = "none"; executeOrder(it.title + " купить дешевле", CURRENT_MODE || "ПОКУПКИ"); }
 function saveZoomItemToCart() {
   var it = ZOOM_ITEMS[ZOOM_INDEX]; if (!it) return;
-  var t = CURRENT_MODE || "ПОКУПКИ";
-  if (!TOPIC_VAULTS[t]) { TOPIC_VAULTS[t] = { notes: [], items: [] }; }
+  var t = CURRENT_MODE || "ПОКУПКИ"; if (!TOPIC_VAULTS[t]) { TOPIC_VAULTS[t] = { notes: [], items: [] }; }
   TOPIC_VAULTS[t].items.unshift({ time: getTodayStr(), rawQ: it.title, title: it.title, shop: it.shop || "Магазин", price: it.price || "", url: buildSmartStoreUrl(it), verdict: it.verdict || "" });
-  saveLocal();
-  setZoomDialogue("win", "Сохранил «" + it.title + "» в папку «" + t + "»!", "ok", "Товар добавлен в твою тематическую корзину.", false);
+  saveLocal(); setZoomDialogue("win", "Сохранил «" + it.title + "» в папку «" + t + "»!", "ok", "Товар добавлен в твою тематическую корзину.", false);
 }
 function archiveCurrentBeforeNew() { if (CURRENT_ORDER) { ARCHIVED_ORDERS.unshift(CURRENT_ORDER); CURRENT_ORDER = null; updateArchCounters(); saveLocal(); } }
 function updateArchCounters() { if (el("arch-count")) { el("arch-count").innerText = ARCHIVED_ORDERS.length; } }
 
 function buildFallbackPurchase(rawQ, timeStr, modeName) {
   var enc = encodeURIComponent(rawQ), isMed = (modeName === "АПТЕКА / 103"), b = MODE_BANNERS[modeName] || "shop_bg.jpeg";
-  var s1 = isMed ? { shop: "Аптека.ру", url: "https://apteka.ru" + enc, v: "Сверь действующее вещество и дозировку." } : { shop: "Ozon", url: "https://ozon.ru" + enc, v: "Бесплатный возврат и кэшбэк Ozon Картой." };
-  var s2 = isMed ? { shop: "Здравсити", url: "https://zdravcity.ru" + enc, v: "Проверь наличие в ближайшей аптеке." } : { shop: "Яндекс Маркет", url: "https://yandex.ru" + enc, v: "Проверь срок доставки и баллы Плюса." };
+  var s1 = isMed ? { shop: "Аптека.ру", url: "https://" + "apteka.ru" + "/search/?q=" + enc, v: "Сверь действующее вещество и дозировку." } : { shop: "Яндекс Маркет", url: "https://" + "market.yandex.ru" + "/search?text=" + enc + "&clid=" + YANDEX_CLID, v: "Сравни цены продавцов и баллы Плюса." };
+  var s2 = isMed ? { shop: "Здравсити", url: "https://" + "zdravcity.ru" + "/search/?q=" + enc, v: "Проверь наличие в ближайшей аптеке." } : { shop: "Ozon", url: "https://" + "www.ozon.ru" + "/search/?text=" + enc, v: "Бесплатный возврат и кэшбэк Ozon Картой." };
   return {
     time: timeStr, rawQ: rawQ, mode: modeName || "ПОКУПКИ",
     items: [
       { title: rawQ + " — Оптимальный выбор", shop: s1.shop, price: "Сравнить цену", image: b, verdict: s1.v, url: s1.url },
       { title: rawQ + " — Быстрая доставка", shop: s2.shop, price: "Проверить акцию", image: "combo_win.jpeg", verdict: s2.v, url: s2.url },
-      { title: rawQ + " — В сетевом магазине", shop: isMed ? "ЕАПТЕКА" : "DNS / М.Видео", price: "Гарантия сети", image: b, verdict: "Официальная гарантия и чек.", url: isMed ? ("https://eapteka.ru" + enc) : ("https://dns-shop.ru" + enc) },
-      { title: rawQ + " — Альтернатива и аналоги", shop: "Яндекс Поиск", price: "Все площадки", image: "rating_bg.jpeg", verdict: "Сравнение предложений по всему городу.", url: "https://yandex.ru" + enc },
-      { title: rawQ + " — Выгодный набор / упаковка", shop: "Ozon Выгода", price: "Цена за объём", image: b, verdict: "Critic советует считать цену за 1 мл или 1 грамм.", url: "https://ozon.ru" + enc },
-      { title: "Wildberries (закрытая площадка)", shop: "Wildberries", price: "Цена скрыта", image: "closed_store.jpeg", isClosedStore: true, verdict: "Данный магазин боится честной конкуренции и не отдаёт цены наружу.", url: "https://wildberries.ru" + enc }
+      { title: rawQ + " — В сетевом магазине", shop: isMed ? "ЕАПТЕКА" : "DNS / М.Видео", price: "Гарантия сети", image: b, verdict: "Официальная гарантия и чек.", url: isMed ? ("https://" + "www.eapteka.ru" + "/search/?q=" + enc) : ("https://" + "www.dns-shop.ru" + "/search/?q=" + enc) },
+      { title: rawQ + " — Альтернатива и аналоги", shop: "Яндекс Поиск", price: "Все площадки", image: "rating_bg.jpeg", verdict: "Сравнение предложений по всему городу.", url: "https://" + "yandex.ru" + "/search/?text=" + enc },
+      { title: rawQ + " — Выгодный набор / упаковка", shop: "Ozon Выгода", price: "Цена за объём", image: b, verdict: "Critic советует считать цену за 1 мл или 1 грамм.", url: "https://" + "www.ozon.ru" + "/search/?text=" + enc },
+      { title: "Wildberries (закрытая площадка)", shop: "Wildberries", price: "Цена скрыта", image: "closed_store.jpeg", isClosedStore: true, verdict: "Данный магазин боится честной конкуренции и не отдаёт цены наружу.", url: "https://" + "www.wildberries.ru" + "/catalog/0/search.aspx?search=" + enc }
     ]
   };
 }
@@ -357,27 +343,14 @@ function executeOrder(customText, forcedMode, imgBase64) {
   if (homeBox) { homeBox.value = ""; autoResizeCapsule(homeBox); }
   if (el("plus-popup")) { el("plus-popup").style.display = "none"; }
   archiveCurrentBeforeNew();
-
-  var d = new Date(), ts = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
-  var modeTitle = forcedMode || detectAutoModeFromQuery(rawQ) || "ПОКУПКИ";
-  CURRENT_MODE = modeTitle;
-  el("scan-overlay").style.display = "flex";
-
-  var xhr = new XMLHttpRequest();
-  xhr.open("POST", CLOUD_FN_URL, true);
-  xhr.timeout = 25000;
-  xhr.setRequestHeader("Content-Type", "application/json");
+  var d = new Date(), ts = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2), modeTitle = forcedMode || detectAutoModeFromQuery(rawQ) || "ПОКУПКИ";
+  CURRENT_MODE = modeTitle; el("scan-overlay").style.display = "flex";
+  var xhr = new XMLHttpRequest(); xhr.open("POST", CLOUD_FN_URL, true); xhr.timeout = 30000; xhr.setRequestHeader("Content-Type", "application/json");
   xhr.onreadystatechange = function() {
     if (xhr.readyState === 4) {
       el("scan-overlay").style.display = "none";
       if (xhr.status === 200) {
-        try {
-          var res = JSON.parse(xhr.responseText);
-          if (res.products && res.products.length > 0) {
-            renderSingleOrder({ time: ts, rawQ: rawQ, mode: modeTitle, items: res.products.slice(0, 6) });
-            return;
-          }
-        } catch (e) {}
+        try { var res = JSON.parse(xhr.responseText); if (res.products && res.products.length > 0) { renderSingleOrder({ time: ts, rawQ: rawQ, mode: modeTitle, items: res.products.slice(0, 6) }); return; } } catch (e) {}
       }
       renderSingleOrder(buildFallbackPurchase(rawQ, ts, modeTitle));
     }
@@ -394,14 +367,13 @@ function addNewUserCard() {
 }
 function renderWalletBody() {
   var dr = el("wallet-add-drawer");
-  if (dr && !dr.innerHTML) {
-    dr.innerHTML = '<input id="new-card-name" type="text" placeholder="Название (Сбер, Пятёрочка)"><input id="new-card-cats" type="text" placeholder="Кэшбэк (Аптеки 5%, АЗС 7%)"><input id="new-card-barcode" type="text" placeholder="Номер штрихкода (если бонусная)"><button type="button" class="lux-gold-btn" onclick="addNewUserCard()">Добавить карту</button>';
-  }
+  if (dr && !dr.innerHTML) { dr.innerHTML = '<input id="new-card-name" type="text" placeholder="Название (Сбер, Пятёрочка)"><input id="new-card-cats" type="text" placeholder="Кэшбэк (Аптеки 5%, АЗС 7%)"><input id="new-card-barcode" type="text" placeholder="Номер штрихкода"><button type="button" class="lux-gold-btn" onclick="addNewUserCard()">Добавить карту</button>'; }
   var box = el("wallet-body"); if (!box) return;
   var html = "";
   if (WALLET_TAB === "perks") {
     for (var p = 0; p < ACTIVE_PERKS.length; p++) {
-      html += '<div class="arch-row"><div><strong class="gold-txt">🎁 ' + ACTIVE_PERKS[p].title + '</strong><br>' + ACTIVE_PERKS[p].desc + '</div><a href="' + ACTIVE_PERKS[p].url + '" target="_blank" class="lux-gold-btn">Забрать</a></div>';
+      var pk = ACTIVE_PERKS[p], copyBtn = pk.code ? ('<button type="button" class="lens-pill" style="margin-bottom:4px;" onclick="copyPromoCode(\'' + pk.code + '\')">📋 ' + pk.code + '</button>') : '';
+      html += '<div class="arch-row"><div><strong class="gold-txt">🎁 ' + pk.title + '</strong><br>' + pk.desc + '</div><div style="display:flex;flex-direction:column;">' + copyBtn + '<a href="' + pk.url + '" target="_blank" class="lux-gold-btn">Забрать</a></div></div>';
     }
   } else {
     for (var i = 0; i < USER_CARDS.length; i++) {
@@ -486,7 +458,6 @@ document.addEventListener("DOMContentLoaded", function() {
   bindClick("btn-close-zoom", function() { el("modal-zoom").style.display = "none"; });
   bindClick("btn-zoom-prev", function() { if (ZOOM_ITEMS.length) { ZOOM_INDEX = (ZOOM_INDEX - 1 + ZOOM_ITEMS.length) % ZOOM_ITEMS.length; openZoom(ZOOM_INDEX); } });
   bindClick("btn-zoom-next", function() { if (ZOOM_ITEMS.length) { ZOOM_INDEX = (ZOOM_INDEX + 1) % ZOOM_ITEMS.length; openZoom(ZOOM_INDEX); } });
-  bindClick("btn-zoom-buy", function() { if (ZOOM_ITEMS[ZOOM_INDEX]) { window.open(buildSmartStoreUrl(ZOOM_ITEMS[ZOOM_INDEX]), "_blank"); } });
   bindClick("btn-city", function() { el("modal-city").style.display = "flex"; });
   bindClick("btn-save-city", function() { var c = el("input-city").value.replace(/^\s+|\s+$/g, ""); if (c) { el("city-label").innerText = c; saveLocal(); } el("modal-city").style.display = "none"; });
   var cBtns = document.querySelectorAll(".btn-close-any"); for (var j = 0; j < cBtns.length; j++) { cBtns[j].onclick = function() { el("modal-city").style.display = "none"; el("modal-profile").style.display = "none"; }; }
