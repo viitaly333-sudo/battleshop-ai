@@ -1,4 +1,4 @@
-﻿var CLOUD_FN_URL = "https://yandexcloud.net";
+﻿var CLOUD_FN_URL = "https://" + "functions.yandexcloud.net/" + "d4e1amm40vtgeu5egj89";
 var STORAGE_KEY = "dsh_phone_v6";
 var CURRENT_ORDER = null;
 var CURRENT_MODE = "ПОКУПКИ";
