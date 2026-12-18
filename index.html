@@ -3,217 +3,265 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>BattleShop AI</title>
+  <title>DSH Phone — BattleShop AI</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="phone-shell">
+  <div class="app-viewport">
+    <div class="phone-shell">
 
-  <!-- ЭКРАН 1: ЗАСТАВКА -->
-  <div id="screen-splash" class="app-screen">
-    <div class="splash-top">
-      <div class="brand-logo">BATTLESHOP AI</div>
-      <div class="brand-desc">Deal Hunter против Deal Critic: честный разбор цен, состава и подвохов</div>
-    </div>
-    <div class="splash-poster">
-      <img src="splash.jpeg" alt="BattleShop AI">
-    </div>
-    <div class="splash-bottom">
-      <button type="button" id="btn-enter" class="lux-gold-btn">Войти в Арену</button>
-    </div>
-  </div>
-
-  <!-- ЭКРАН 2: ГЛАВНАЯ АРЕНА -->
-  <div id="screen-arena" class="app-screen" style="display:none;">
-    <div class="top-nav-row">
-      <button type="button" id="btn-to-rating" class="lux-pill">Рейтинг</button>
-      <button type="button" id="btn-city" class="lux-pill"><span id="city-label">Ростов-на-Дону</span></button>
-      <button type="button" id="btn-to-cart" class="lux-pill">Корзина (<span id="cart-count">0</span>)</button>
-    </div>
-    <div class="sub-nav-row">
-      <button type="button" id="btn-wallet" class="lux-pill">Карты</button>
-      <button type="button" id="btn-memory" class="lux-pill">Память</button>
-      <button type="button" id="btn-feedback" class="lux-pill">Связь</button>
-    </div>
-
-    <div class="fighters-banner">
-      <div class="fighter-card">
-        <img id="img-hunter" src="hunter_default.jpeg" alt="Deal Hunter">
-        <span>Deal Hunter</span>
-      </div>
-      <div id="battle-status" class="battle-speech">Введи название товара или нажми «+» — пробью реальные цены через Yandex Cloud AI!</div>
-      <div class="fighter-card critic">
-        <img id="img-critic" src="critic_default.jpeg" alt="Deal Critic">
-        <span>Deal Critic</span>
-      </div>
-    </div>
-
-    <div id="chat-feed" class="chat-feed"></div>
-
-    <div id="plus-popup" class="plus-popup" style="display:none;">
-      <button type="button" id="act-camera" class="popup-row">Сделать фото (Камера)</button>
-      <button type="button" id="act-gallery" class="popup-row">Загрузить из галереи</button>
-      <button type="button" id="act-voice" class="popup-row">Голосовой поиск</button>
-    </div>
-    <input type="file" id="file-camera" accept="image/*" capture="environment" style="display:none;">
-    <input type="file" id="file-gallery" accept="image/*" style="display:none;">
-
-    <div class="bottom-bar">
-      <button type="button" id="btn-plus" class="lux-plus-btn" title="Вложения">+</button>
-      <input type="text" id="user-query" class="query-input" placeholder="Например: кроссовки мужские, смартфон...">
-      <button type="button" id="btn-send-query" class="lux-send-btn" title="Найти">Найти</button>
-    </div>
-  </div>
-
-  <!-- ЭКРАН 3: ЖИВОЙ РЕЙТИНГ И РЕЙТИНГ ЛОЯЛЬНОСТИ -->
-  <div id="screen-rating" class="app-screen rating-screen" style="display:none;">
-    <div class="rating-top-controls">
-      <button type="button" id="btn-back-arena-rating" class="lux-pill">← В Арену</button>
-      <button type="button" id="btn-wallet-rating" class="lux-pill">Карты</button>
-    </div>
-    <div class="rating-bottom-panel">
-      <div class="rating-col">
-        <h4 class="gold-txt">ТОП-10 МАГАЗИНОВ</h4>
-        <div id="rating-top-list"></div>
-      </div>
-      <div class="rating-col">
-        <h4 class="cyan-txt">РЕЙТИНГ ЛОЯЛЬНОСТИ</h4>
-        <div id="rating-loyalty-list"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ЭКРАН 4: УМНАЯ КОРЗИНА -->
-  <div id="screen-cart" class="app-screen" style="display:none;">
-    <div class="top-nav-row">
-      <button type="button" id="btn-back-arena-cart" class="lux-pill">← В Арену</button>
-      <strong class="gold-txt">Умная корзина</strong>
-      <button type="button" id="btn-checkout-selected" class="lux-gold-btn" style="padding:5px 10px;">Оформить</button>
-    </div>
-    <div id="cart-content" class="chat-feed"></div>
-  </div>
-
-  <!-- СКАНЕР С ЭЛЕКТРИЧЕСКОЙ МОЛНИЕЙ -->
-  <div id="scan-overlay" class="modal-backdrop" style="display:none;">
-    <div class="scan-box">
-      <div class="scan-frame">
-        <img src="loading_battle.jpeg" alt="Сканирование" class="scan-img">
-        <div class="plasma-scanner"></div>
-      </div>
-      <div class="scan-dialogue">
-        <div class="cyan-txt">Hunter: Запрашиваю реальные цены и фото по всему интернету...</div>
-        <div class="ruby-txt">Critic: Сверяю накрутки и прибавляю кэшбэк по твоим картам...</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- КРУПНОЕ ФОТО ТОВАРА -->
-  <div id="modal-zoom" class="modal-backdrop" style="display:none;">
-    <div class="modal-card">
-      <div class="modal-head">
-        <span id="zoom-counter" class="gold-txt">1 / 4</span>
-        <button type="button" id="btn-close-zoom" class="lux-sub-btn">Закрыть</button>
-      </div>
-      <div class="zoom-stage">
-        <button type="button" id="btn-zoom-prev" class="arrow-btn">◀</button>
-        <img id="zoom-img" src="hunter_default.jpeg" alt="Товар" class="zoom-pic">
-        <button type="button" id="btn-zoom-next" class="arrow-btn">▶</button>
-      </div>
-      <div class="zoom-hunter-row">
-        <img src="hunter_default.jpeg" alt="Deal Hunter" class="mini-fighter">
-        <div>
-          <strong id="zoom-title" class="cyan-txt"></strong>
-          <div id="zoom-shop-price" class="gold-txt"></div>
-          <p id="zoom-note" class="zoom-note"></p>
+      <!-- ЭКРАН 1: ЗАСТАВКА -->
+      <div id="splash-screen" class="splash-overlay">
+        <img src="splash.jpeg" alt="BattleShop AI" class="bg-full">
+        <div class="splash-shade">
+          <div class="splash-top-badge">DSH PHONE</div>
+          <div class="splash-bottom">
+            <h1 class="splash-title">BATTLESHOP AI</h1>
+            <div class="splash-progress-track">
+              <div id="splash-progress-fill" class="splash-progress-fill"></div>
+            </div>
+            <div id="splash-status" class="splash-status">Инициализация арены...</div>
+            <button id="btn-enter-arena" class="splash-enter-btn" type="button" disabled>ВОЙТИ В АРЕНУ</button>
+          </div>
         </div>
       </div>
-      <div class="modal-foot">
-        <button type="button" id="btn-zoom-cheaper" class="lux-sub-btn">Эта же модель дешевле</button>
-        <button type="button" id="btn-zoom-buy" class="lux-gold-btn">В магазин</button>
+
+      <!-- ЭКРАН 2: ГЛАВНЫЙ ХАБ -->
+      <section id="screen-home" class="app-screen" style="display:flex;">
+        <img src="combo_win.jpeg" alt="Hunter & Critic" class="bg-full">
+        <div class="home-top-bar">
+          <button id="btn-city" class="top-pill-btn city-pill" type="button">📍 <span id="city-label">Ростов-на-Дону</span></button>
+          <button id="btn-profile" class="top-pill-btn" type="button" title="Профиль и телефон">👤</button>
+          <button id="btn-wallet" class="top-pill-btn" type="button" title="Сейф карт">💳</button>
+          <button id="btn-archive" class="top-pill-btn" type="button" title="Архив">📜 <span id="arch-count">0</span></button>
+          <button id="btn-to-rating" class="top-pill-btn" type="button" title="Рейтинг">🏆</button>
+          <button class="top-pill-btn help-pill" type="button" onclick="toggleHelp('home')">?</button>
+        </div>
+        <div id="help-home" class="help-toast" style="display:none;"></div>
+
+        <div class="home-bottom-dock">
+          <div class="duo-greet-card">
+            <img src="hunter_default.jpeg" alt="Hunter" class="mini-ava hunter">
+            <img src="critic_default.jpeg" alt="Critic" class="mini-ava critic">
+            <div class="duo-greet-text">Выбирай папку памяти или диктуй просьбу</div>
+          </div>
+
+          <div class="topic-strip">
+            <button type="button" class="drop-folder" onclick="openTopicVault('ПОКУПКИ','shop_bg.jpeg')"><span class="drop-bubble"><img src="shop_bg.jpeg" alt="Покупки"></span><span class="drop-label">Покупки</span></button>
+            <button type="button" class="drop-folder" onclick="openTopicVault('ТАКСИ И КУРЬЕР','taxi_bg.jpeg')"><span class="drop-bubble"><img src="taxi_bg.jpeg" alt="Такси"></span><span class="drop-label">Такси</span></button>
+            <button type="button" class="drop-folder" onclick="openTopicVault('АПТЕКА / 103','med_bg.jpeg')"><span class="drop-bubble"><img src="med_bg.jpeg" alt="Аптека"></span><span class="drop-label">Аптека</span></button>
+            <button type="button" class="drop-folder" onclick="openTopicVault('КИНО И ИГРЫ','kino_bg.jpeg')"><span class="drop-bubble"><img src="kino_bg.jpeg" alt="Кино"></span><span class="drop-label">Кино</span></button>
+            <button type="button" class="drop-folder" onclick="openTopicVault('В ГОРОДЕ','city_bg.jpeg')"><span class="drop-bubble"><img src="city_bg.jpeg" alt="Город"></span><span class="drop-label">В городе</span></button>
+            <button type="button" class="drop-folder" onclick="openTopicVault('ПУТЕШЕСТВИЯ','travel_bg.jpeg')"><span class="drop-bubble"><img src="travel_bg.jpeg" alt="Туры"></span><span class="drop-label">Туры</span></button>
+            <button type="button" class="drop-folder" onclick="openTopicVault('ДОКУМЕНТЫ','docs_bg.jpeg')"><span class="drop-bubble"><img src="docs_bg.jpeg" alt="Доки"></span><span class="drop-label">Доки</span></button>
+            <button type="button" class="drop-folder" onclick="openTopicVault('АВТО','garage_bg.jpeg')"><span class="drop-bubble"><img src="garage_bg.jpeg" alt="Авто"></span><span class="drop-label">Авто</span></button>
+          </div>
+
+          <div id="plus-popup" class="plus-grid-popup" style="display:none;">
+            <label class="plus-tile">🧾<span>Чек</span><input id="file-receipt" type="file" accept="image/*" hidden></label>
+            <label class="plus-tile">📷<span>Камера</span><input id="file-camera" type="file" accept="image/*" capture="environment" hidden></label>
+            <label class="plus-tile">🖼<span>Скриншот</span><input id="file-gallery" type="file" accept="image/*" hidden></label>
+            <button id="act-geo" type="button" class="plus-tile">📍<span>Город</span></button>
+            <button type="button" class="plus-tile" onclick="el('plus-popup').style.display='none';toggleHelp('home')">❓<span>Гид</span></button>
+            <button id="act-sos" type="button" class="plus-tile danger">🚑<span>103 SOS</span></button>
+          </div>
+
+          <div class="input-capsule">
+            <button id="btn-plus" class="cap-btn" type="button" onclick="toggleDrawer('plus-popup')">+</button>
+            <textarea id="home-query" rows="1" placeholder="Товар, ссылка или вопрос..." oninput="autoResizeCapsule(this)"></textarea>
+            <button id="btn-voice" class="cap-btn" type="button">🎤</button>
+            <button id="btn-send-home" class="cap-send-btn" type="button" onclick="executeOrder()">➤</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ЭЛЕКТРИЧЕСКИЙ СКАНЕР ПОИСКА -->
+      <div id="scan-overlay" class="modal-backdrop" style="display:none; z-index:45;">
+        <img src="loading_battle.jpeg" alt="Сканер" class="bg-full">
+        <div class="electric-scanner-beam"></div>
+        <div class="electric-grid-tint"></div>
+        <div class="scan-banner">⚡ Hunter и Critic сканируют цены, состав и подвохи...</div>
       </div>
-    </div>
-  </div>
-  <!-- ПРОВЕРКА КАРТЫ DEAL CRITIC ПЕРЕД ПЕРЕХОДОМ В МАГАЗИН -->
-  <div id="modal-card-guard" class="modal-backdrop" style="display:none;">
-    <div class="modal-card">
-      <div class="zoom-hunter-row">
-        <img src="critic_default.jpeg" alt="Deal Critic" class="mini-fighter critic-ring">
-        <div>
-          <strong class="ruby-txt">СТОП! ПРОВЕРКА КАРТ DEAL CRITIC</strong>
-          <p id="guard-msg" class="zoom-note"></p>
+
+      <!-- ЭКРАН 3: УНИВЕРСАЛЬНЫЙ ПОИСК (6 КАРТОЧЕК) -->
+      <div id="modal-search" class="modal-backdrop" style="display:none;">
+        <img id="search-bg-img" src="shop_bg.jpeg" alt="Поиск" class="bg-full">
+        <div class="clean-bottom-sheet">
+          <div class="sheet-top-controls">
+            <button id="search-topic-badge" class="sheet-badge" type="button" onclick="cycleSearchTopic()">ПОКУПКИ</button>
+            <div class="sheet-btns">
+              <button type="button" class="circle-help-btn" onclick="toggleHelp('search')">?</button>
+              <button class="modal-close-btn" type="button" onclick="goHomeAny()">✕</button>
+            </div>
+          </div>
+          <div id="help-search" class="help-toast" style="display:none;"></div>
+          <div id="active-task-box" class="search-bottom-dock"></div>
         </div>
       </div>
-      <div class="modal-foot" style="flex-direction:column; gap:6px;">
-        <button type="button" id="btn-guard-get-card" class="lux-gold-btn" style="width:100%;">Оформить карту по партнёрской ссылке</button>
-        <button type="button" id="btn-guard-go-anyway" class="lux-sub-btn" style="width:100%;">Пройти в магазин без карты</button>
-        <button type="button" id="btn-guard-close" class="lux-pill" style="width:100%;">Отмена</button>
-      </div>
-    </div>
-  </div>
 
-  <!-- КОШЕЛЁК КАРТ DEAL CRITIC -->
-  <div id="modal-wallet" class="modal-backdrop" style="display:none;">
-    <div class="modal-card">
-      <div class="zoom-hunter-row">
-        <img src="critic_default.jpeg" alt="Deal Critic" class="mini-fighter critic-ring">
-        <div>
-          <strong class="ruby-txt">КОШЕЛЁК КАРТ DEAL CRITIC</strong>
-          <p class="zoom-note">Отметь свои карты — плюсики сразу добавятся в Рейтинг лояльности</p>
+      <!-- ЭКРАН РЕЙТИНГА МАГАЗИНОВ -->
+      <section id="screen-rating" class="app-screen" style="display:none;">
+        <img src="rating_bg.jpeg" alt="Рейтинг" class="bg-full">
+        <div class="clean-bottom-sheet">
+          <div class="sheet-top-controls">
+            <span class="sheet-badge">Рейтинг честности</span>
+            <div class="sheet-btns">
+              <button type="button" class="circle-help-btn" onclick="toggleHelp('rating')">?</button>
+              <button id="btn-back-arena-rating" class="modal-close-btn" type="button">✕</button>
+            </div>
+          </div>
+          <div id="help-rating" class="help-toast" style="display:none;"></div>
+          <div id="rating-list-box" class="bottom-cards-list"></div>
+        </div>
+      </section>
+
+      <!-- КАРТОЧКА ТОВАРА (ЕДИНОЕ ПРОКРУЧИВАЕМОЕ ОКНО РАЗБОРА) -->
+      <div id="modal-zoom" class="modal-backdrop" style="display:none; z-index:40;">
+        <img id="zoom-bg-full" src="shop_bg.jpeg" alt="Фон" class="bg-full">
+        <div class="zoom-card">
+          <div class="zoom-header">
+            <span id="zoom-counter" class="sheet-badge">Вариант 1</span>
+            <div class="sheet-btns">
+              <button type="button" class="circle-help-btn" onclick="toggleHelp('zoom')">?</button>
+              <button id="btn-close-zoom" class="modal-close-btn" type="button">✕</button>
+            </div>
+          </div>
+          <div id="help-zoom" class="help-toast" style="display:none;"></div>
+          <div class="zoom-media-box">
+            <button id="btn-zoom-prev" class="nav-arrow-btn" type="button">◀</button>
+            <img id="zoom-img" src="shop_bg.jpeg" alt="Товар">
+            <button id="btn-zoom-next" class="nav-arrow-btn" type="button">▶</button>
+          </div>
+          <h3 id="zoom-title" class="zoom-title">Товар</h3>
+          <div id="zoom-shop-price" class="zoom-price">Магазин • Цена</div>
+          <div id="zoom-pay-advice" class="zoom-advice"></div>
+
+          <div id="zoom-dialogue-stream" class="dialogue-stream">
+            <div class="duel-msg hunter" onclick="speakZoomLine('hunter')">
+              <img id="zoom-img-hunter" src="hunter_default.jpeg" alt="Hunter" class="mini-ava hunter">
+              <div class="duel-msg-body">
+                <span class="duel-name gold-txt">Deal Hunter</span>
+                <div id="zoom-hunter-speech" class="duel-text"></div>
+              </div>
+            </div>
+            <div class="duel-msg critic" onclick="speakZoomLine('critic')">
+              <img id="zoom-img-critic" src="critic_default.jpeg" alt="Critic" class="mini-ava critic">
+              <div class="duel-msg-body">
+                <span class="duel-name cyan-txt">Deal Critic</span>
+                <div id="zoom-critic-speech" class="duel-text"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="zoom-actions-grid">
+            <button type="button" class="act-btn gold" onclick="runZoomDebate()">⚡ Разбор ИИ</button>
+            <button type="button" class="act-btn" onclick="searchItemOtherShops()">🔍 Другие магазины</button>
+            <button type="button" class="act-btn" onclick="saveZoomItemToCart()">🛒 В корзину</button>
+            <button id="btn-zoom-buy" type="button" class="act-btn primary">В магазин →</button>
+          </div>
         </div>
       </div>
-      <div id="wallet-grid" class="wallet-grid"></div>
-      <div class="wallet-add-row">
-        <input type="text" id="input-new-card" class="query-input" placeholder="Название карты (напр. Магнит)...">
-        <button type="button" id="btn-add-card" class="lux-plus-btn">+</button>
+
+      <!-- ТЕМАТИЧЕСКАЯ ПАПКА ПАМЯТИ (С ДИКТОВКОЙ И ВОПРОСАМИ) -->
+      <div id="modal-topic" class="modal-backdrop" style="display:none;">
+        <img id="topic-bg-img" src="shop_bg.jpeg" alt="Тема" class="bg-full">
+        <div class="clean-bottom-sheet">
+          <div class="sheet-top-controls">
+            <span id="topic-modal-title" class="sheet-badge">ПОКУПКИ</span>
+            <div class="sheet-btns">
+              <button type="button" class="circle-help-btn" onclick="toggleHelp('topic')">?</button>
+              <button type="button" class="modal-close-btn" onclick="el('modal-topic').style.display='none'">✕</button>
+            </div>
+          </div>
+          <div id="help-topic" class="help-toast" style="display:none;"></div>
+          <div id="topic-vault-body" class="bottom-cards-list"></div>
+          <div class="input-capsule" style="margin-top:8px;">
+            <input id="topic-note-input" type="text" placeholder="Записать или надиктовать в память...">
+            <button id="btn-topic-voice" class="cap-btn" type="button" onclick="dictateToTopic()">🎤</button>
+            <button type="button" class="cap-send-btn" onclick="saveTopicNote()">+</button>
+          </div>
+        </div>
       </div>
-      <div class="modal-foot">
-        <button type="button" id="btn-close-wallet" class="lux-gold-btn">Готово</button>
+
+      <!-- ОКНО ПРОФИЛЯ И РЕГИСТРАЦИИ ТЕЛЕФОНА -->
+      <div id="modal-profile" class="modal-backdrop" style="display:none;">
+        <img src="memory_bg.jpeg" alt="Профиль" class="bg-full">
+        <div class="clean-bottom-sheet">
+          <div class="sheet-top-controls">
+            <span class="sheet-badge">Профиль и Телефон</span>
+            <div class="sheet-btns">
+              <button type="button" class="circle-help-btn" onclick="toggleHelp('profile')">?</button>
+              <button type="button" class="modal-close-btn btn-close-any">✕</button>
+            </div>
+          </div>
+          <div id="help-profile" class="help-toast" style="display:none;"></div>
+          <div class="bottom-cards-list">
+            <div class="glass-drawer">
+              <input id="prof-phone" type="tel" placeholder="Телефон +7 (___) ___-__-__">
+              <input id="prof-name" type="text" placeholder="Ваше имя">
+              <input id="prof-home" type="text" placeholder="Домашний адрес">
+              <input id="prof-work" type="text" placeholder="Рабочий адрес">
+              <input id="prof-sizes" type="text" placeholder="Размеры одежды и обуви">
+              <input id="prof-family" type="text" placeholder="Семья / дети (возраст)">
+              <button id="btn-save-profile" type="button" class="lux-gold-btn">Сохранить профиль</button>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <!-- СЕЙФ КАРТ И ХАЛЯВА -->
+      <div id="modal-wallet" class="modal-backdrop" style="display:none;">
+        <img src="shop_bg.jpeg" alt="Сейф" class="bg-full">
+        <div class="clean-bottom-sheet">
+          <div class="sheet-top-controls">
+            <span class="sheet-badge">Сейф карт</span>
+            <div class="sheet-btns">
+              <button type="button" class="circle-help-btn" onclick="toggleHelp('wallet')">?</button>
+              <button type="button" class="circle-plus-btn" onclick="toggleDrawer('wallet-add-drawer')">+</button>
+              <button id="btn-close-wallet" type="button" class="modal-close-btn">✕</button>
+            </div>
+          </div>
+          <div id="help-wallet" class="help-toast" style="display:none;"></div>
+          <div class="wallet-tabs">
+            <button id="tab-wallet-cards" type="button" class="top-pill-btn active-tab" onclick="switchWalletTab('cards')">💳 Мои карты</button>
+            <button id="tab-wallet-perks" type="button" class="top-pill-btn" onclick="switchWalletTab('perks')">🎁 Собрать халяву</button>
+          </div>
+          <div id="wallet-add-drawer" class="glass-drawer" style="display:none;"></div>
+          <div id="wallet-body" class="bottom-cards-list"></div>
+        </div>
+      </div>
+
+      <!-- АРХИВ ЗАПРОСОВ -->
+      <div id="modal-archive" class="modal-backdrop" style="display:none;">
+        <img src="archive_bg.jpeg" alt="Архив" class="bg-full">
+        <div class="clean-bottom-sheet">
+          <div class="sheet-top-controls">
+            <span class="sheet-badge">Архив запросов</span>
+            <div class="sheet-btns">
+              <button type="button" class="circle-help-btn" onclick="toggleHelp('archive')">?</button>
+              <button id="btn-clear-archive" type="button" class="top-pill-btn">Очистить</button>
+              <button id="btn-close-archive" type="button" class="modal-close-btn">✕</button>
+            </div>
+          </div>
+          <div id="help-archive" class="help-toast" style="display:none;"></div>
+          <div id="archive-list" class="bottom-cards-list"></div>
+        </div>
+      </div>
+
+      <!-- ВЫБОР ГОРОДА -->
+      <div id="modal-city" class="modal-backdrop" style="display:none;">
+        <div class="zoom-card">
+          <div class="zoom-header">
+            <span class="sheet-badge">Ваш город</span>
+            <button type="button" class="modal-close-btn btn-close-any">✕</button>
+          </div>
+          <input id="input-city" type="text" class="dark-input" placeholder="Например: Ростов-на-Дону">
+          <button id="btn-save-city" type="button" class="act-btn primary">Сохранить город</button>
+        </div>
+      </div>
+
     </div>
   </div>
-
-  <!-- МОДАЛКИ: ПАМЯТЬ, ГОРОД И СВЯЗЬ -->
-  <div id="modal-memory" class="modal-backdrop" style="display:none;">
-    <div class="modal-card">
-      <h3 class="gold-txt">Память о пользователе</h3>
-      <div class="mem-form">
-        <input type="text" id="pref-sizes" class="query-input" placeholder="Размеры (одежда, обувь)...">
-        <input type="text" id="pref-style" class="query-input" placeholder="Предпочтения (бренды, материалы)...">
-        <button type="button" id="btn-save-prefs" class="lux-pill">Сохранить анкету</button>
-      </div>
-      <div id="memory-list" class="memory-box">История пока пуста.</div>
-      <div class="modal-foot">
-        <button type="button" id="btn-clear-memory" class="lux-sub-btn">Очистить историю</button>
-        <button type="button" id="btn-close-memory" class="lux-gold-btn btn-close-any">Закрыть</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="modal-city" class="modal-backdrop" style="display:none;">
-    <div class="modal-card">
-      <h3 class="gold-txt">Ваш город</h3>
-      <input type="text" id="input-city" class="query-input" style="width:100%; margin-top:8px;" placeholder="Ростов-на-Дону, Аксай...">
-      <div class="modal-foot">
-        <button type="button" id="btn-save-city" class="lux-gold-btn">Сохранить</button>
-        <button type="button" id="btn-close-city" class="lux-sub-btn btn-close-any">Закрыть</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="modal-feedback" class="modal-backdrop" style="display:none;">
-    <div class="modal-card">
-      <h3 class="gold-txt">Связь с нами</h3>
-      <p class="zoom-note">Почта проекта: <strong class="cyan-txt">battleshop-ai@yandex.ru</strong></p>
-      <textarea id="input-feedback" class="query-input" rows="3" style="width:100%; margin-top:8px;" placeholder="Ваше сообщение..."></textarea>
-      <div class="modal-foot">
-        <button type="button" id="btn-send-feedback" class="lux-gold-btn">Отправить</button>
-        <button type="button" id="btn-close-feedback" class="lux-sub-btn btn-close-any">Закрыть</button>
-      </div>
-    </div>
-  </div>
-
-</div><div style="color:#090f1d; font-size:1px; text-align:center;">zqpd6m5giwfk4v90</div>
-
-<script src="app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
