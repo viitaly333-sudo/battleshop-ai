@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>DSH Phone — BattleShop AI</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
   <div class="app-viewport">
@@ -31,19 +31,18 @@
         <img src="combo_win.jpeg" alt="Hunter & Critic" class="bg-full">
         <div class="home-top-bar">
           <button id="btn-city" class="top-pill-btn city-pill" type="button">📍 <span id="city-label">Ростов-на-Дону</span></button>
-          <button id="btn-profile" class="top-pill-btn" type="button" title="Профиль и телефон">👤</button>
+          <button id="btn-profile" class="top-pill-btn" type="button" title="Профиль и память">👤</button>
           <button id="btn-wallet" class="top-pill-btn" type="button" title="Сейф карт">💳</button>
           <button id="btn-archive" class="top-pill-btn" type="button" title="Архив">📜 <span id="arch-count">0</span></button>
           <button id="btn-to-rating" class="top-pill-btn" type="button" title="Рейтинг">🏆</button>
           <button class="top-pill-btn help-pill" type="button" onclick="toggleHelp('home')">?</button>
         </div>
         <div id="help-home" class="help-toast" style="display:none;"></div>
-
         <div class="home-bottom-dock">
           <div class="duo-greet-card">
             <img src="hunter_default.jpeg" alt="Hunter" class="mini-ava hunter">
             <img src="critic_default.jpeg" alt="Critic" class="mini-ava critic">
-            <div class="duo-greet-text">Выбирай папку памяти или диктуй просьбу</div>
+            <div class="duo-greet-text">Выбирай папку памяти или пиши запрос</div>
           </div>
 
           <div class="topic-strip">
@@ -58,23 +57,24 @@
           </div>
 
           <div id="plus-popup" class="plus-grid-popup" style="display:none;">
-            <label class="plus-tile">🧾<span>Чек</span><input id="file-receipt" type="file" accept="image/*" hidden></label>
-            <label class="plus-tile">📷<span>Камера</span><input id="file-camera" type="file" accept="image/*" capture="environment" hidden></label>
-            <label class="plus-tile">🖼<span>Скриншот</span><input id="file-gallery" type="file" accept="image/*" hidden></label>
-            <button id="act-geo" type="button" class="plus-tile">📍<span>Город</span></button>
-            <button type="button" class="plus-tile" onclick="el('plus-popup').style.display='none';toggleHelp('home')">❓<span>Гид</span></button>
-            <button id="act-sos" type="button" class="plus-tile danger">🚑<span>103 SOS</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('home','file')">📎<span>Файл / скан</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('home','image')">🖼<span>Картинка</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('home','camera')">📷<span>Камера</span></button>
           </div>
+          <input type="file" id="universal-file-input" style="display:none;">
 
           <div class="input-capsule">
-            <button id="btn-plus" class="cap-btn" type="button" onclick="toggleDrawer('plus-popup')">+</button>
+            <button id="btn-plus" class="cap-btn" type="button" onclick="togglePlusMenu('plus-popup')">+</button>
             <textarea id="home-query" rows="1" placeholder="Товар, ссылка или вопрос..." oninput="autoResizeCapsule(this)"></textarea>
-            <button id="btn-voice" class="cap-btn" type="button">🎤</button>
+            <button id="btn-voice" class="cap-btn mic-svg-btn" type="button" title="Голосовой ввод">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
             <button id="btn-send-home" class="cap-send-btn" type="button" onclick="executeOrder()">➤</button>
           </div>
         </div>
       </section>
-      <!-- ЭЛЕКТРИЧЕСКИЙ СКАНЕР ПОИСКА -->
+
+      <!-- СКАНЕР ПОИСКА -->
       <div id="scan-overlay" class="modal-backdrop" style="display:none; z-index:45;">
         <img src="loading_battle.jpeg" alt="Сканер" class="bg-full">
         <div class="electric-scanner-beam"></div>
@@ -82,7 +82,7 @@
         <div class="scan-banner">⚡ Hunter и Critic сканируют цены, состав и подвохи...</div>
       </div>
 
-      <!-- ЭКРАН 3: УНИВЕРСАЛЬНЫЙ ПОИСК (6 КАРТОЧЕК) -->
+      <!-- ЭКРАН 3: ПОИСК (5 КАРТОЧЕК + УТОЧНЕНИЕ ПОИСКА) -->
       <div id="modal-search" class="modal-backdrop" style="display:none;">
         <img id="search-bg-img" src="shop_bg.jpeg" alt="Поиск" class="bg-full">
         <div class="clean-bottom-sheet">
@@ -95,6 +95,19 @@
           </div>
           <div id="help-search" class="help-toast" style="display:none;"></div>
           <div id="active-task-box" class="search-bottom-dock"></div>
+          <div id="search-plus-popup" class="plus-grid-popup" style="display:none;">
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('home','file')">📎<span>Файл / скан</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('home','image')">🖼<span>Картинка</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('home','camera')">📷<span>Камера</span></button>
+          </div>
+          <div class="input-capsule" style="margin-top:8px;">
+            <button class="cap-btn" type="button" onclick="togglePlusMenu('search-plus-popup')">+</button>
+            <textarea id="search-refine-input" rows="1" placeholder="Уточнить запрос..." oninput="autoResizeCapsule(this)"></textarea>
+            <button class="cap-btn mic-svg-btn" type="button" onclick="startVoiceForInput('search-refine-input', true, false)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
+            <button class="cap-send-btn" type="button" onclick="executeRefineOrder()">➤</button>
+          </div>
         </div>
       </div>
 
@@ -113,53 +126,60 @@
           <div id="rating-list-box" class="bottom-cards-list"></div>
         </div>
       </section>
-
-      <!-- КАРТОЧКА ТОВАРА (ЕДИНОЕ ПРОКРУЧИВАЕМОЕ ОКНО РАЗБОРА) -->
+      <!-- КАРТОЧКА ТОВАРА (ПОЛНОЭКРАННЫЙ ZOOM V42) -->
       <div id="modal-zoom" class="modal-backdrop" style="display:none; z-index:40;">
         <img id="zoom-bg-full" src="shop_bg.jpeg" alt="Фон" class="bg-full">
-        <div class="zoom-card">
-          <div class="zoom-header">
-            <span id="zoom-counter" class="sheet-badge">Вариант 1</span>
-            <div class="sheet-btns">
-              <button type="button" class="circle-help-btn" onclick="toggleHelp('zoom')">?</button>
-              <button id="btn-close-zoom" class="modal-close-btn" type="button">✕</button>
-            </div>
-          </div>
-          <div id="help-zoom" class="help-toast" style="display:none;"></div>
-          <div class="zoom-media-box">
-            <button id="btn-zoom-prev" class="nav-arrow-btn" type="button">◀</button>
+        <div class="zoom-card zoom-card-v2">
+          <div class="zoom-hero-box">
             <img id="zoom-img" src="shop_bg.jpeg" alt="Товар">
-            <button id="btn-zoom-next" class="nav-arrow-btn" type="button">▶</button>
+            <span id="zoom-counter" class="zoom-float-badge">Вариант 1 из 5</span>
+            <div class="zoom-float-top-right">
+              <button type="button" class="circle-help-btn zoom-glass-btn" onclick="toggleHelp('zoom')">?</button>
+              <button id="btn-close-zoom" class="modal-close-btn zoom-glass-btn" type="button">✕</button>
+            </div>
+            <button id="btn-zoom-prev" class="nav-arrow-btn zoom-arrow-l" type="button">◀</button>
+            <button id="btn-zoom-next" class="nav-arrow-btn zoom-arrow-r" type="button">▶</button>
           </div>
-          <h3 id="zoom-title" class="zoom-title">Товар</h3>
-          <div id="zoom-shop-price" class="zoom-price">Магазин • Цена</div>
-          <div id="zoom-pay-advice" class="zoom-advice"></div>
-
-          <div id="zoom-dialogue-stream" class="dialogue-stream">
-            <div class="duel-msg hunter" onclick="speakZoomLine('hunter')">
+          <div id="help-zoom" class="help-toast" style="display:none; margin:0;"></div>
+          <div class="zoom-mid-strip">
+            <h3 id="zoom-title" class="zoom-title">Товар</h3>
+            <div class="zoom-meta-row">
+              <div class="zoom-meta-text">
+                <div id="zoom-shop-price" class="zoom-price">Магазин • Цена</div>
+                <div id="zoom-pay-advice" class="zoom-advice"></div>
+              </div>
+              <div class="zoom-mini-actions">
+                <a id="btn-zoom-buy" class="act-btn primary" href="#" target="_blank" rel="noopener">В магазин →</a>
+                <button class="act-btn" type="button" onclick="saveZoomItemToCart()">🛒 В папку</button>
+              </div>
+            </div>
+          </div>
+          <div id="zoom-dialogue-stream" class="dialogue-stream zoom-stream-expand">
+            <div class="duel-msg hunter">
               <img id="zoom-img-hunter" src="hunter_default.jpeg" alt="Hunter" class="mini-ava hunter">
-              <div class="duel-msg-body">
-                <span class="duel-name gold-txt">Deal Hunter</span>
-                <div id="zoom-hunter-speech" class="duel-text">Нажми «⚡ Разбор ИИ» для проверки выгоды!</div>
-              </div>
+              <div class="duel-msg-body"><span class="duel-name gold-txt">Deal Hunter</span><div id="zoom-hunter-speech" class="duel-text">Анализирую выгоду...</div></div>
             </div>
-            <div class="duel-msg critic" onclick="speakZoomLine('critic')">
+            <div class="duel-msg critic">
               <img id="zoom-img-critic" src="critic_default.jpeg" alt="Critic" class="mini-ava critic">
-              <div class="duel-msg-body">
-                <span class="duel-name cyan-txt">Price Critic</span>
-                <div id="zoom-critic-speech" class="duel-text">Готов проверить состав, отзывы и подвохи.</div>
-              </div>
+              <div class="duel-msg-body"><span class="duel-name cyan-txt">Price Critic</span><div id="zoom-critic-speech" class="duel-text">Проверяю состав и подвохи...</div></div>
             </div>
           </div>
-
-          <div class="zoom-actions-grid">
-            <button id="btn-zoom-debate" class="act-btn" type="button" onclick="runZoomDebate()">⚡ Разбор ИИ</button>
-            <a id="btn-zoom-buy" class="act-btn primary" href="https://ozon.ru" target="_blank" rel="noopener">В магазин →</a>
-            <button class="act-btn" type="button" onclick="searchItemOtherShops()">🔍 Другие магазины</button>
-            <button class="act-btn" type="button" onclick="saveZoomItemToCart()">🛒 В папку</button>
+          <div id="zoom-plus-popup" class="plus-grid-popup" style="display:none; margin-bottom:2px;">
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('zoom','file')">📎<span>Документ</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('zoom','image')">🖼<span>Фото</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('zoom','camera')">📷<span>Камера</span></button>
+          </div>
+          <div class="input-capsule">
+            <button class="cap-btn" type="button" onclick="togglePlusMenu('zoom-plus-popup')">+</button>
+            <textarea id="zoom-qa-input" rows="1" placeholder="Вопрос по этому товару..." oninput="autoResizeCapsule(this)"></textarea>
+            <button class="cap-btn mic-svg-btn" type="button" onclick="startVoiceForInput('zoom-qa-input', false, true)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
+            <button class="cap-send-btn" type="button" onclick="askZoomQuestion()">➤</button>
           </div>
         </div>
       </div>
+
       <!-- ПАПКИ ПАМЯТИ И КОРЗИНА РАЗДЕЛА -->
       <div id="modal-topic" class="modal-backdrop" style="display:none; z-index:35;">
         <img id="topic-bg-img" src="shop_bg.jpeg" alt="Раздел" class="bg-full">
@@ -173,41 +193,52 @@
           </div>
           <div id="help-topic" class="help-toast" style="display:none;"></div>
           <div id="topic-vault-body" class="bottom-cards-list"></div>
+          <div id="topic-plus-popup" class="plus-grid-popup" style="display:none;">
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('topic','file')">📎<span>Документ / скан</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('topic','image')">🖼<span>Фото в память</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('topic','camera')">📷<span>Камера</span></button>
+          </div>
           <div class="input-capsule">
-            <button type="button" class="cap-btn" onclick="dictateToTopic()" title="Надиктовать">🎤</button>
+            <button type="button" class="cap-btn" onclick="togglePlusMenu('topic-plus-popup')">+</button>
             <input id="topic-note-input" type="text" placeholder="Записать правило или ответ...">
+            <button type="button" class="cap-btn mic-svg-btn" onclick="startVoiceForInput('topic-note-input', false, false)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
             <button type="button" class="cap-send-btn" onclick="saveTopicNote()">＋</button>
           </div>
         </div>
       </div>
 
-      <!-- ПРОФИЛЬ И ОБЩЕЕ ДОСЬЕ -->
+      <!-- ПРОФИЛЬ И СВОБОДНАЯ ПАМЯТЬ -->
       <div id="modal-profile" class="modal-backdrop" style="display:none;">
         <div class="modal-box">
-          <div class="modal-head-row"><h3>👤 Профиль и память</h3><button type="button" class="circle-help-btn" onclick="toggleHelp('profile')">?</button></div>
+          <div class="modal-head-row"><h3>👤 Профиль и свободная память</h3><button type="button" class="circle-help-btn" onclick="toggleHelp('profile')">?</button></div>
           <div id="help-profile" class="help-toast" style="display:none;"></div>
           <input id="prof-phone" type="tel" placeholder="Телефон (+7 9XX...) для облака">
           <input id="prof-name" type="text" placeholder="Имя (для заявок и претензий)">
-          <input id="prof-home" type="text" placeholder="Адрес Дом (для такси и доставки)">
-          <input id="prof-work" type="text" placeholder="Адрес Работа / Школа">
-          <input id="prof-sizes" type="text" placeholder="Размеры одежды/обуви, стоп-аллергены">
-          <input id="prof-family" type="text" placeholder="Семья, дети, питомцы">
-          <div class="modal-actions">
-            <button id="btn-save-profile" type="button" class="lux-gold-btn">Сохранить</button>
-            <button type="button" class="lens-pill btn-close-any">Закрыть</button>
+          <div id="profile-notes-list" class="archive-list"></div>
+          <div id="profile-plus-popup" class="plus-grid-popup" style="display:none;">
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('profile','file')">📎<span>Документ</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('profile','image')">🖼<span>Фото</span></button>
+            <button type="button" class="plus-tile" onclick="triggerFileUpload('profile','camera')">📷<span>Камера</span></button>
           </div>
+          <div class="input-capsule">
+            <button class="cap-btn" type="button" onclick="togglePlusMenu('profile-plus-popup')">+</button>
+            <input id="prof-custom-input" type="text" placeholder="Впиши всё, что важно помнить...">
+            <button class="cap-btn mic-svg-btn" type="button" onclick="startVoiceForInput('prof-custom-input', false, false)">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            </button>
+            <button type="button" class="cap-send-btn" onclick="addProfileNote()">＋</button>
+          </div>
+          <div class="modal-actions"><button id="btn-save-profile" type="button" class="lux-gold-btn">Сохранить</button><button type="button" class="lens-pill btn-close-any">Закрыть</button></div>
         </div>
       </div>
-
       <!-- СЕЙФ КАРТ И СБОР ХАЛЯВЫ -->
       <div id="modal-wallet" class="modal-backdrop" style="display:none;">
         <div class="modal-box">
           <div class="modal-head-row">
             <h3>💳 Сейф карт и бонусы</h3>
-            <div class="sheet-btns">
-              <button type="button" class="circle-help-btn" onclick="toggleHelp('wallet')">?</button>
-              <button type="button" class="lux-gold-btn" onclick="toggleDrawer('wallet-add-drawer')">+ Карта</button>
-            </div>
+            <div class="sheet-btns"><button type="button" class="circle-help-btn" onclick="toggleHelp('wallet')">?</button><button type="button" class="lux-gold-btn" onclick="toggleDrawer('wallet-add-drawer')">+ Карта</button></div>
           </div>
           <div id="help-wallet" class="help-toast" style="display:none;"></div>
           <div class="wallet-tabs">
@@ -226,27 +257,22 @@
           <div class="modal-head-row"><h3>📜 Архив поиска</h3><button type="button" class="circle-help-btn" onclick="toggleHelp('archive')">?</button></div>
           <div id="help-archive" class="help-toast" style="display:none;"></div>
           <div id="archive-list" class="archive-list"></div>
-          <div class="modal-actions">
-            <button id="btn-clear-archive" type="button" class="lens-pill">Очистить</button>
-            <button id="btn-close-archive" type="button" class="lens-pill">Закрыть</button>
-          </div>
+          <div class="modal-actions"><button id="btn-clear-archive" type="button" class="lens-pill">Очистить</button><button id="btn-close-archive" type="button" class="lens-pill">Закрыть</button></div>
         </div>
       </div>
 
       <!-- ВЫБОР ГОРОДА -->
       <div id="modal-city" class="modal-backdrop" style="display:none;">
-        <div class="modal-box">
+        <div class="modal-box city-modal-compact">
           <h3>📍 Город поиска</h3>
           <input id="input-city" type="text" placeholder="Ростов-на-Дону">
-          <div class="modal-actions">
-            <button id="btn-save-city" type="button" class="lux-gold-btn">Сохранить</button>
-            <button type="button" class="lens-pill btn-close-any">Закрыть</button>
-          </div>
+          <button id="btn-auto-city" type="button" class="lux-gold-btn" style="width:100%;">📡 Определить автоматически</button>
+          <div class="modal-actions"><button id="btn-save-city" type="button" class="lux-gold-btn">Сохранить</button><button type="button" class="lens-pill btn-close-any">Закрыть</button></div>
         </div>
       </div>
 
     </div>
   </div>
-  <script src="app.js"></script>
+  <script src="app.js?v=42"></script>
 </body>
 </html>
