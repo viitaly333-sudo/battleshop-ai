@@ -58,14 +58,14 @@ var USER_CARDS = [
   { id: "c3", type: "debit", name: "Альфа-Карта", cats: "Супермаркеты 5% • Техника 5% • Кино 5%", barcode: "", active: false },
   { id: "c6", type: "bonus", name: "Магнит Плюс", cats: "Супермаркеты Магнит • Бонусы", barcode: "2900481920415", active: true },
   { id: "c7", type: "bonus", name: "Лукойл Заправься", cats: "Баллы на АЗС", barcode: "7005918273645", active: true }
-];
-
-var ACTIVE_PERKS = [
+];var DEFAULT_PERKS = [
   { title: "Яндекс Плюс + Кинопоиск (45 дней)", desc: "Промокод: BATTLEREST — фильмы, музыка и кэшбэк Плюса", code: "BATTLEREST", url: URL_KINO },
   { title: "Яндекс Афиша: скидка на билеты", desc: "Промокод: VFLG4733 — кино, театр, концерты", code: "VFLG4733", url: URL_AFISHA },
   { title: "Яндекс Путешествия: отели и билеты", desc: "Бронирование отелей, авиа и ж/д с кэшбэком Плюса", code: "", url: URL_TRAVEL },
   { title: "Яндекс Маркет: товары с кэшбэком Плюса", desc: "Партнёрская витрина выгодных предложений", code: "", url: "https://" + "market.yandex.ru" + "/?clid=" + YANDEX_CLID }
 ];
+var ACTIVE_PERKS = DEFAULT_PERKS.slice(0);
+
 
 var TOP_SHOPS = [
   { name: "Ozon Офиц.", score: "98%" }, { name: "Яндекс Маркет", score: "96%" },
@@ -364,9 +364,41 @@ function triggerFileUpload(target, kind) { PENDING_UPLOAD_TARGET = target; var p
 function switchWalletTab(tab) { WALLET_TAB = tab; el("tab-wallet-cards").className = "top-pill-btn" + (tab === "cards" ? " active-tab" : ""); el("tab-wallet-perks").className = "top-pill-btn" + (tab === "perks" ? " active-tab" : ""); renderWalletBody(); }
 function addNewUserCard() { var n = el("new-card-name").value.replace(/^\s+|\s+$/g, ""), c = el("new-card-cats").value.replace(/^\s+|\s+$/g, ""), b = el("new-card-barcode").value.replace(/\D/g, ""); if (!n) return; USER_CARDS.unshift({ id: "c" + new Date().getTime(), type: b ? "bonus" : "debit", name: n, cats: c || (b ? "Бонусная карта" : "Кэшбэк 1%"), barcode: b, active: true }); el("wallet-add-drawer").style.display = "none"; saveLocal(); renderWalletBody(); }
 function deleteUserCard(idx) { USER_CARDS.splice(idx, 1); saveLocal(); renderWalletBody(); }
-function deletePerkItem(idx) { ACTIVE_PERKS.splice(idx, 1); saveLocal(); renderWalletBody(); }
-function collectFreshPerks() { var city = (el("city-label") && el("city-label").innerText) || "Ростов-на-Дону"; el("modal-wallet").style.display = "none"; executeOrder("Партнёрские акции, промокоды и кэшбэк Яндекс Маркет, Яндекс Путешествия, Кинопоиск, Афиша, Аптека.ру в городе " + city, "ПОКУПКИ"); }
-function renderWalletBody() {
+function deletePerkItem(idx) { ACTIVE_PERKS.splice(idx, 1); saveLocal(); renderWalletBody(); }function collectFreshPerks() {
+  var city = (el("city-label") && el("city-label").innerText) || "Ростов-на-Дону";
+  var box = el("wallet-body");
+  if (box) { box.innerHTML = '<div class="empty-task-hint">⚡ Охотник собирает партнёрские акции и промокоды...</div>'; }
+  var existing = {};
+  for (var i = 0; i < ACTIVE_PERKS.length; i++) { existing[ACTIVE_PERKS[i].title] = true; }
+  for (var d = 0; d < DEFAULT_PERKS.length; d++) {
+    if (!existing[DEFAULT_PERKS[d].title]) {
+      ACTIVE_PERKS.push({ title: DEFAULT_PERKS[d].title, desc: DEFAULT_PERKS[d].desc, code: DEFAULT_PERKS[d].code, url: DEFAULT_PERKS[d].url });
+    }
+  }
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", CLOUD_FN_URL, true);
+  xhr.timeout = 25000;
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          var res = JSON.parse(xhr.responseText), list = res.products || [];
+          for (var k = 0; k < list.length; k++) {
+            var it = list[k], t = it.title || "";
+            if (t && !existing[t]) {
+              ACTIVE_PERKS.unshift({ title: t, desc: (it.shop || "Партнёр") + (it.price ? (" • " + it.price) : ""), code: "", url: buildSmartStoreUrl(it) });
+            }
+          }
+        } catch (e) {}
+      }
+      saveLocal();
+      renderWalletBody();
+    }
+  };
+  xhr.send(JSON.stringify({ query: "Актуальные скидки, промокоды и акции на Яндекс Маркет, Яндекс Путешествия, Кинопоиск, Афиша, Аптека.ру в городе " + city, mode: "ПОКУПКИ", city: city, isPro: true, region: CURRENT_REGION_ID }));
+}
+ function renderWalletBody() {
   var dr = el("wallet-add-drawer"); if (dr && !dr.innerHTML) { dr.innerHTML = '<input id="new-card-name" type="text" placeholder="Название (Сбер, Пятёрочка)"><input id="new-card-cats" type="text" placeholder="Кэшбэк (Аптеки 5%, АЗС 7%)"><input id="new-card-barcode" type="text" placeholder="Номер штрихкода"><button type="button" class="lux-gold-btn" onclick="addNewUserCard()">Добавить карту</button>'; }
   var box = el("wallet-body"); if (!box) return; var html = "";
   if (WALLET_TAB === "perks") {
